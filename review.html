@@ -219,6 +219,13 @@ b,strong{color:#0b2545}
 .binwrap{display:flex;gap:14pt;justify-content:center;align-items:flex-start;margin:6pt 0 8pt 0}
 .binlab{font-size:8.6pt;color:#3c4757;text-align:center;margin-bottom:2.6pt}
 
+
+/* ===== 代码块与行内代码（网页阅读版补充） ===== */
+.review-doc pre,.review-doc .cli{background:#101c2e;color:#e9f2ff;padding:12px 14px;border-radius:9px;font-family:Consolas,"Cascadia Mono",Menlo,monospace;font-size:12.5px;line-height:1.7;overflow-x:auto;white-space:pre;margin:10px 0 14px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.review-doc code{font-family:Consolas,Menlo,monospace;background:#eef2f7;border:1px solid #dbe4ee;color:#123a6b;padding:1px 5px;border-radius:4px;font-size:.88em}
+.review-doc pre code,.review-doc .cli code{background:none;border:0;padding:0;color:inherit;font-size:inherit}
+@media(max-width:980px){.review-doc pre,.review-doc .cli{font-size:11.5px;padding:10px 12px}}
+@media print{.review-doc pre,.review-doc .cli{background:#f4f6f8;color:#17191d;border:1px solid #d9dee5;white-space:pre-wrap;font-size:9pt}}
 </style>
 <style id="themeStyles">
 
@@ -348,6 +355,14 @@ html[data-theme="magazine"] .doc-end a{color:#8f3a25}
  .review-actions{gap:6px}
 }
 
+
+/* ===== 代码块主题覆盖 ===== */
+html[data-theme="dark"] .review-doc pre,html[data-theme="dark"] .review-doc .cli{background:#0a1522;border:1px solid #22344b;color:#dce8f6}
+html[data-theme="dark"] .review-doc code{background:#16243a;border-color:#2b4058;color:#9fd8cf}
+html[data-theme="dark"] .review-doc pre code,html[data-theme="dark"] .review-doc .cli code{background:none;border:0;color:inherit}
+html[data-theme="magazine"] .review-doc pre,html[data-theme="magazine"] .review-doc .cli{background:#2d241c;color:#f3e9d8;border:1px solid #b99b74}
+html[data-theme="magazine"] .review-doc code{background:#e6d9c2;border-color:#cdb99c;color:#7a3b22}
+html[data-theme="magazine"] .review-doc pre code,html[data-theme="magazine"] .review-doc .cli code{background:none;border:0;color:inherit}
 </style>
 </head>
 <body>

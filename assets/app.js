@@ -202,13 +202,16 @@ function renderHome(){
       +'</button>';
   }).join("");
   var paperCards = DATA.papers.map(function(p){
+    var pqs = QS.filter(function(q){ return q.part==="paper" && q.paperNo===p.no; });
+    var pdone = pqs.filter(function(q){ return isAnsweredRecord(state.answers[q.id]); }).length;
+    var ppct = pqs.length ? Math.round(pdone/pqs.length*100) : 0;
     return '<button class="paper-card" data-action="paper" data-paper="'+p.no+'">'
       +'<div class="num">'+pad2(p.no)+'</div>'
       +'<h3>'+esc(p.title)+'</h3>'
       +'<div class="en">'+esc(p.en)+' · '+p.total+' 题</div>'
       +'<div class="desc">'+esc(p.desc)+'</div>'
-      +'<div class="chapter-bar"><span style="width:0%"></span></div>'
-      +'<div class="chapter-foot"><span class="pill">真题原卷</span><span>含标准答案</span></div>'
+      +'<div class="chapter-bar"><span style="width:'+ppct+'%"></span></div>'
+      +'<div class="chapter-foot"><span class="pill">'+pdone+' / '+pqs.length+' 已做</span><span>'+(ppct?ppct+"%":"含标准答案")+'</span></div>'
       +'</button>';
   }).join("");
   var heroStats = '<div class="hero-stats">'
@@ -371,12 +374,20 @@ function renderPractice(){
     return '<button class="'+cls+'" data-action="goto" data-index="'+idx+'" title="第 '+(idx+1)+' 题">'+(idx+1)+'</button>';
   }).join("");
 
+  var examHead = "";
+  if(session.mode === "mock"){
+    var left = Math.max(0, session.duration - Math.round((Date.now()-session.startedAt)/1000));
+    var doneN = session.ids.filter(function(id){ return session.locked[id] || session.revealed[id]; }).length;
+    examHead = '<div class="exam-head"><div class="timer'+(left<300?" warn":"")+'" id="mockTimer">'+fmtClock(left)+'</div>'
+      +'<div class="exam-progress">已答 '+doneN+' / '+total+' 题<div class="bar"><span style="width:'+Math.round(doneN/total*100)+'%"></span></div></div>'
+      +'<button class="btn primary sm" data-action="mock-submit">交卷</button></div>';
+  }
   var title = session.title || "练习";
   var modeLabel = {wrong:"错题重练", favorites:"收藏回看", random:"随机练习", chapter:"章节练习", paper:"真题练习", mock:"模拟考试", type:"题型专项"}[session.mode] || "练习";
 
   qsel("#view").innerHTML = ''
     +'<div class="page-head"><button class="icon-btn back" data-nav="home" aria-label="返回首页">←</button><div><h1>'+esc(title)+'</h1><p>第 '+(session.index+1)+' / '+total+' 题 · '+modeLabel+'</p></div><div class="head-actions"><button class="btn ghost sm" data-action="exit">退出练习</button></div></div>'
-    +'<div class="practice-layout"><section class="card question-card">'+qmeta+'<div class="q-title">'+esc(q.stem)+'</div>'+body+panel+actions+'</section>'
+    +examHead+'<div class="practice-layout"><section class="card question-card">'+qmeta+'<div class="q-title">'+esc(q.stem)+'</div>'+body+panel+actions+'</section>'
     +'<aside class="card side-card"><h4>答题卡 · '+total+' 题</h4><div class="qmap">'+map+'</div><div class="map-legend"><span><i class="dot" style="background:var(--navy)"></i>当前</span><span><i class="dot" style="background:var(--green)"></i>正确</span><span><i class="dot" style="background:var(--red)"></i>错误</span><span><i class="dot" style="background:var(--amber-2)"></i>看过</span></div><div style="margin-top:14px;font-size:11px;color:var(--muted);line-height:1.8">快捷键：<b>A–H</b> 选项；<b>← →</b> 切题；<b>Enter</b> 提交；<b>B</b> 收藏；<b>?</b> 帮助</div></aside></div>';
 }
 
@@ -462,7 +473,12 @@ function startMock(){
     pool.push.apply(pool, arr.slice(0, Math.max(3, Math.round(arr.length/DATA.meta.chapterTotal*MOCK_SIZE))));
   });
   var ids = shuffle(pool).slice(0, MOCK_SIZE).map(function(q){ return q.id; });
-  startSession(ids, {title:"综合模拟卷 · "+MOCK_SIZE+" 题", mode:"mock", duration: MOCK_MINUTES*60});
+  if(ids.length < MOCK_SIZE){
+    var have = {}; ids.forEach(function(id){ have[id] = 1; });
+    var rest = shuffle(QS.filter(function(q){ return !have[q.id]; }));
+    ids = ids.concat(rest.slice(0, MOCK_SIZE - ids.length).map(function(q){ return q.id; }));
+  }
+  startSession(ids, {title:"综合模拟卷 · "+ids.length+" 题", mode:"mock", duration: MOCK_MINUTES*60});
   startMockTimer();
 }
 function startMockTimer(){
@@ -491,6 +507,31 @@ function renderMockIntro(){
     +'<div class="card mock-side"><div class="card-label">Recent</div><h3 style="margin:8px 0 6px">最近模拟记录</h3>'+histHtml+'<button class="btn primary" data-action="start-mock" style="margin-top:16px">开始模拟考试</button></div></div>';
 }
 function renderMockExam(){ renderPractice(); }
+function mockScoreNow(){
+  var right=0, wrong=0, objCount=0, selfSum=0, selfMax=0;
+  session.ids.forEach(function(id){
+    var q = BY_ID[id];
+    if(q.isObjective){
+      objCount++;
+      var a = state.answers[id];
+      if(a && a.correct===true) right++; else if(a && a.correct===false) wrong++;
+    } else {
+      selfMax++;
+      if(session.self[id]!==undefined) selfSum += session.self[id];
+    }
+  });
+  var objScore = objCount ? Math.round(right/objCount*70) : 0;
+  var selfScore = selfMax ? Math.round(selfSum/(selfMax*3)*30) : 0;
+  return {right:right, wrong:wrong, objCount:objCount, selfSum:selfSum, selfMax:selfMax,
+          objScore:objScore, selfScore:selfScore, score:objScore+selfScore};
+}
+function updateMockHistory(){
+  if(!state.mockHistory.length) return;
+  var sc = mockScoreNow();
+  var h = state.mockHistory[state.mockHistory.length-1];
+  h.score = sc.score; h.done = sc.right + sc.wrong;
+  save();
+}
 function submitMock(auto){
   if(!session) return;
   stopMockTimer();
@@ -657,7 +698,7 @@ function importFile(file){
       var s = JSON.parse(reader.result);
       if(!s || typeof s!=="object") throw new Error("bad");
       state = Object.assign(clone(DEFAULT_STATE), s);
-      save(); closeModal(); toast("导入成功"); go({name:"home"});
+      save(); closeModal(); applyTheme(state.settings.theme); applyFont(state.settings.font); toast("导入成功"); go({name:"home"});
     }catch(e){ toast("文件格式不正确"); }
   };
   reader.readAsText(file);
@@ -735,7 +776,8 @@ document.addEventListener("click", function(e){
     if(session && session.mode==="mock" && !session.submitted){ if(!confirm("退出后本次模拟作答不会交卷，确定退出吗？")) return; }
     stopMockTimer(); goHome(); return;
   }
-  if(action==="mock-self"){ var id = el.getAttribute("data-id"); var sc = +el.getAttribute("data-score"); session.self[id] = sc; renderMockResult(); return; }
+  if(action==="mock-submit"){ if(confirm("确定交卷吗？交卷后客观题自动判分，主观题可继续自评。")) submitMock(false); return; }
+  if(action==="mock-self"){ var id = el.getAttribute("data-id"); var sc = +el.getAttribute("data-score"); var mq = BY_ID[id]; session.self[id] = sc; if(mq){ recordSelf(mq, sc); updateMockHistory(); } renderMockResult(); return; }
   if(action==="search-result"){ var sid = el.getAttribute("data-id"); closeSearch(); openQuestion(sid); return; }
   if(action==="close-modal"){ closeModal(); return; }
   if(action==="toggle-instant"){ state.settings.instant = !state.settings.instant; save(); openSettings(); return; }
@@ -774,6 +816,7 @@ document.addEventListener("keydown", function(e){
     var i = e.key.toUpperCase().charCodeAt(0)-65;
     if((q.type==="single"||q.type==="multi") && i < q.options.length){ chooseOption(q.options[i].key); }
   }
+  else if(q.type==="bool" && (e.key==="1"||e.key==="2")){ chooseTF(e.key==="1"?"√":"×"); }
   else if(e.key==="ArrowLeft"){ gotoQuestion(session.index-1); }
   else if(e.key==="ArrowRight"){ gotoQuestion(session.index+1); }
   else if(e.key==="Enter"){ if(q.type==="multi") submitMulti(); else if(session.selected[q.id]!==undefined && !session.locked[q.id]) submitObjective(session.selected[q.id]); }
