@@ -470,7 +470,7 @@ function startMock(){
   var pool = [];
   DATA.chapters.forEach(function(c){
     var arr = shuffle(QS.filter(function(q){ return q.part==="chapter" && q.chapter===c.num; }));
-    pool.push.apply(pool, arr.slice(0, Math.max(3, Math.round(arr.length/DATA.meta.chapterTotal*MOCK_SIZE))));
+    pool.push.apply(pool, arr.slice(0, Math.max(3, Math.round(arr.length/QS.length*MOCK_SIZE))));
   });
   var ids = shuffle(pool).slice(0, MOCK_SIZE).map(function(q){ return q.id; });
   if(ids.length < MOCK_SIZE){
@@ -500,8 +500,8 @@ function renderMockIntro(){
     return '<div class="score-line"><span>'+h.date+' · '+h.done+'/'+h.total+' 题</span><b>'+h.score+' 分</b></div>';
   }).join("") : '<div class="score-line"><span>还没有模拟记录</span><b>—</b></div>';
   qsel("#view").innerHTML = ''
-    +'<div class="page-head"><button class="icon-btn back" data-nav="home" aria-label="返回首页">←</button><div><h1>模拟考试</h1><p>按章比例抽题，限时 '+MOCK_MINUTES+' 分钟，交卷后自动判分。</p></div></div>'
-    +'<div class="mock-hero"><div class="mock-rule"><h2>综合模拟卷</h2><p>从九章题库按比例抽取 '+MOCK_SIZE+' 道题，覆盖单选、多选、判断、填空与简答。</p>'
+    +'<div class="page-head"><button class="icon-btn back" data-nav="home" aria-label="返回首页">←</button><div><h1>模拟考试</h1><p>按章比例从九章题库抽题，限时 '+MOCK_MINUTES+' 分钟，交卷后自动判分。</p></div></div>'
+    +'<div class="mock-hero"><div class="mock-rule"><h2>综合模拟卷</h2><p>从九章题库按比例抽取 '+MOCK_SIZE+' 道题，覆盖单选、多选、判断、填空与简答。四套真题原卷只有单选、填空、简答三种题型。</p>'
     +'<ul><li>客观题（单选/多选/判断）交卷后自动判分</li><li>填空与简答对照参考答案自评</li><li>限时 '+MOCK_MINUTES+' 分钟，最后 5 分钟计时变红</li></ul>'
     +'<div class="meta-grid"><div><b>'+MOCK_SIZE+'</b><span>题量</span></div><div><b>100</b><span>总分</span></div><div><b>'+MOCK_MINUTES+'</b><span>分钟</span></div></div></div>'
     +'<div class="card mock-side"><div class="card-label">Recent</div><h3 style="margin:8px 0 6px">最近模拟记录</h3>'+histHtml+'<button class="btn primary" data-action="start-mock" style="margin-top:16px">开始模拟考试</button></div></div>';
@@ -533,6 +533,7 @@ function updateMockHistory(){
   save();
 }
 function submitMock(auto){
+  if(auto) toast("时间到，已自动交卷");
   if(!session) return;
   stopMockTimer();
   var total = session.ids.length;
@@ -676,6 +677,7 @@ function openSettings(){
 function openHelp(){
   openModal('<h3>快捷键</h3><p class="sub">练习页可用</p><div class="kbd-help">'
     +'<div><kbd>A</kbd> ~ <kbd>H</kbd>　选择选项</div>'
+    +'<div><kbd>1</kbd> <kbd>2</kbd>　判断题：1 = 正确，2 = 错误</div>'
     +'<div><kbd>←</kbd> <kbd>→</kbd>　上一题 / 下一题</div>'
     +'<div><kbd>Enter</kbd>　提交答案</div>'
     +'<div><kbd>B</kbd>　收藏当前题</div>'
