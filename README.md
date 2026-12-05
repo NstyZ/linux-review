@@ -6,6 +6,8 @@
 
 **复习精讲（网页阅读版）：<https://nstyz.github.io/linux-review/review.html>**
 
+**Ubuntu 22.04 终端实操：<https://nstyz.github.io/linux-review/lab.html>**
+
 覆盖 Ubuntu 概述、用户与组、文件与目录、磁盘存储、软件包、系统高级管理、Shell 编程、C/C++ 工具、Python 基础九大章节，并收录课件配套的四套期末综合习题原卷。
 
 ## 题库规模
@@ -29,6 +31,18 @@
 - 深色 / 浅色主题、字号切换、进度导出导入
 - 键盘快捷键：`A`~`H` 选项、`←` `→` 切题、`Enter` 提交、`B` 收藏、`/` 搜索、`?` 帮助
 - 手机 / 平板自适应（侧栏折叠为抽屉）
+
+## 终端实操（lab.html）
+
+浏览器里的 Ubuntu 22.04 终端，模拟了虚拟文件系统、用户/组数据库、进程表、磁盘分区与挂载、软件包、Shell 解释器、GCC/Make/Python：
+
+- **24 个操作题任务**对应四套真题的操作题，做完点「检查」自动验证结果
+- 支持管道、重定向、heredoc、变量、算术、流程控制、函数、命令替换、通配符、Tab 补全、历史命令
+- 用户管理（useradd/usermod/userdel/groupadd/gpasswd）、sudo/su 提权
+- 磁盘管理（fdisk 交互分区、mkfs 格式化、mount/umount 挂载遮蔽、df/lsblk/blkid）
+- 软件包（apt/apt-get/dpkg/add-apt-repository，含依赖解析）
+- Shell 脚本可执行、tar/gzip/zip 压缩解压
+- 编译构建（gcc 四阶段、make 自动变量与增量构建、gdb、python3）
 
 ## 复习精讲（review.html）
 
@@ -54,6 +68,7 @@
 linux-review/
 ├─ index.html              # 刷题站外壳
 ├─ review.html             # 复习精讲（网页阅读版）
+├─ lab.html                # Ubuntu 22.04 终端实操
 ├─ assets/
 │  ├─ style.css            # 设计系统
 │  ├─ data.js              # 题库数据（405 题）
