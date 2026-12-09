@@ -5,12 +5,42 @@ var QS = DATA.questions || [];
 var BY_ID = {};
 QS.forEach(function(q){ BY_ID[q.id] = q; });
 var LS_KEY = "linux-quiz-state-v2";
-var DEFAULT_STATE = {version:2, answers:{}, bookmarks:[], wrong:{}, activity:{}, settings:{instant:true, theme:"light", font:"normal"}, mockHistory:[], lastQuestionId:null};
+var DEFAULT_STATE = {version:2, migrated119:true, answers:{}, bookmarks:[], wrong:{}, activity:{}, settings:{instant:true, theme:"light", font:"normal"}, mockHistory:[], lastQuestionId:null};
 var state = loadState();
 var view = {name:"home"};
 var session = null;
 var mockTimer = null;
 var toastTimer = null;
+
+var ID_MIGRATION_119 = {
+  "p3-022":"p3-024", "p3-024":"p3-025", "p3-025":"p3-026",
+  "p4-016":"p4-017", "p4-017":"p4-018", "p4-018":"p4-019", "p4-019":"p4-020",
+  "p4-020":"p4-021", "p4-021":"p4-022", "p4-022":"p4-023", "p4-023":"p4-024"
+};
+function migrateState119(out){
+  if(out.migrated119) return false;
+  var newAns = {};
+  Object.keys(out.answers).forEach(function(k){
+    var nk = ID_MIGRATION_119[k] || k;
+    newAns[nk] = out.answers[k];
+  });
+  out.answers = newAns;
+  var newWrong = {};
+  Object.keys(out.wrong).forEach(function(k){
+    var nk = ID_MIGRATION_119[k] || k;
+    newWrong[nk] = out.wrong[k];
+  });
+  out.wrong = newWrong;
+  var seenBm = {}, newBm = [];
+  out.bookmarks.forEach(function(k){
+    var nk = ID_MIGRATION_119[k] || k;
+    if(!seenBm[nk]){ seenBm[nk] = 1; newBm.push(nk); }
+  });
+  out.bookmarks = newBm;
+  if(out.lastQuestionId && ID_MIGRATION_119[out.lastQuestionId]) out.lastQuestionId = ID_MIGRATION_119[out.lastQuestionId];
+  out.migrated119 = true;
+  return true;
+}
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function loadState(){
@@ -19,6 +49,7 @@ function loadState(){
     if(!raw) return clone(DEFAULT_STATE);
     var s = JSON.parse(raw) || {};
     var out = clone(DEFAULT_STATE);
+    out.migrated119 = !!s.migrated119;
     out.answers = s.answers || {};
     out.bookmarks = Array.isArray(s.bookmarks) ? s.bookmarks : [];
     out.wrong = s.wrong || {};
@@ -26,6 +57,9 @@ function loadState(){
     out.settings = Object.assign(out.settings, s.settings || {});
     out.mockHistory = Array.isArray(s.mockHistory) ? s.mockHistory : [];
     out.lastQuestionId = s.lastQuestionId || null;
+    if(migrateState119(out)){
+      try{ localStorage.setItem(LS_KEY, JSON.stringify(out)); }catch(e2){}
+    }
     return out;
   }catch(e){ return clone(DEFAULT_STATE); }
 }
@@ -289,13 +323,31 @@ function renderPapers(){
     +'<section class="paper-grid">'+cards+'</section>';
 }
 
+function normFill(s){
+  return String(s==null?"":s).trim().toLowerCase()
+    .replace(/（/g,"(").replace(/）/g,")").replace(/，/g,",").replace(/\s+/g," ");
+}
+function matchFillBlank(q, idx, val){
+  var u = normFill(val);
+  if(!u) return false;
+  var expected = (q.answerLabel||"").split(/[,，]/).map(function(x){ return x.trim(); });
+  var cands = [];
+  if(expected[idx]) cands.push(expected[idx]);
+  if(q.accept && Array.isArray(q.accept[idx])) cands = cands.concat(q.accept[idx]);
+  for(var i=0;i<cands.length;i++){
+    if(normFill(cands[i]) === u) return true;
+  }
+  return false;
+}
+
 /* ---------- 练习页 ---------- */
 function renderPractice(){
   if(!session){ goHome(); return; }
   var q = currentQ(); if(!q){ goHome(); return; }
   var total = session.ids.length;
-  var locked = !!session.locked[q.id];
-  var revealed = !!session.revealed[q.id];
+  var isMock = session.mode === "mock";
+  var locked = !isMock && !!session.locked[q.id];
+  var revealed = !isMock && !!session.revealed[q.id];
   var selected = session.selected[q.id];
   var isMulti = q.type === "multi";
 
@@ -320,12 +372,12 @@ function renderPractice(){
       return '<button class="'+cls+'" data-action="option" data-key="'+o.key+'" '+(locked?"disabled":"")+'><span class="letter">'+o.key+'</span><span>'+esc(o.text)+'</span></button>';
     }).join("");
     body = '<div class="options">'+opts+'</div>';
-    if(isMulti && !locked) body += '<div style="font-size:12px;color:var(--muted);margin-top:8px">多选题：可选中多个选项，选完点「提交答案」</div>';
+    if(isMulti && !locked) body += '<div style="font-size:12px;color:var(--muted);margin-top:8px">'+(isMock?"多选题：可选中多个选项，交卷后统一判分":"多选题：可选中多个选项，选完点「提交答案」")+'</div>';
   } else if(q.type === "bool"){
     var f1 = selected==="√" ? " selected" : "", f2 = selected==="×" ? " selected" : "";
     if(locked){
-      if(q.answerLabel==="√") f1 += " correct"; else f1 += " wrong";
-      if(q.answerLabel==="×") f2 += " correct"; else f2 += " wrong";
+      if(q.answerLabel==="√") f1 += " correct";
+      if(q.answerLabel==="×") f2 += " correct";
       if(selected==="√" && q.answerLabel!=="√") f1 += " wrong";
       if(selected==="×" && q.answerLabel!=="×") f2 += " wrong";
     }
@@ -335,7 +387,13 @@ function renderPractice(){
     var inputs = "";
     for(var i=0;i<n;i++){
       var val = (session.drafts[q.id] && session.drafts[q.id][i]) || "";
-      inputs += '<div class="fill-row"><label>空 '+(i+1)+'</label><input data-fill="'+i+'" value="'+esc(val)+'" placeholder="输入你的答案" '+(revealed?"disabled":"")+'></div>';
+      var badge = "";
+      if(revealed){
+        badge = matchFillBlank(q, i, val)
+          ? '<span class="fill-status ok">✓ 匹配</span>'
+          : '<span class="fill-status check">需核对</span>';
+      }
+      inputs += '<div class="fill-row"><label>空 '+(i+1)+'</label><input data-fill="'+i+'" value="'+esc(val)+'" placeholder="输入你的答案" '+(revealed?"disabled":"")+'>'+badge+'</div>';
     }
     body = '<div class="fill-fields">'+inputs+'</div>';
   } else {
@@ -348,36 +406,42 @@ function renderPractice(){
     +'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg> 收藏</button>'
     +'<button class="btn ghost sm" data-action="prev" '+(session.index===0?"disabled":"")+'>← 上一题</button>'
     +'<span class="spacer"></span>';
-  if((q.type==="single"||q.type==="multi") && !locked && !state.settings.instant){
-    actions += '<button class="btn primary" data-action="submit">提交答案</button>';
-  } else if(q.type==="multi" && !locked){
-    actions += '<button class="btn primary" data-action="submit">提交答案</button>';
-  } else if(q.type==="bool" && !locked && !state.settings.instant){
-    actions += '<button class="btn primary" data-action="submit">提交答案</button>';
-  } else if((q.type==="fill"||!q.isObjective) && !revealed){
-    actions += '<button class="btn primary" data-action="reveal">提交并对照答案</button>';
-  } else if(q.isObjective && !locked){
-    actions += '<button class="btn ghost" data-action="reveal">不会，看答案</button>';
+  if(!isMock){
+    if((q.type==="single"||q.type==="multi") && !locked && !state.settings.instant){
+      actions += '<button class="btn primary" data-action="submit">提交答案</button>';
+    } else if(q.type==="multi" && !locked){
+      actions += '<button class="btn primary" data-action="submit">提交答案</button>';
+    } else if(q.type==="bool" && !locked && !state.settings.instant){
+      actions += '<button class="btn primary" data-action="submit">提交答案</button>';
+    } else if((q.type==="fill"||!q.isObjective) && !revealed){
+      actions += '<button class="btn primary" data-action="reveal">提交并对照答案</button>';
+    } else if(q.isObjective && !locked){
+      actions += '<button class="btn ghost" data-action="reveal">不会，看答案</button>';
+    }
   }
   actions += '<button class="btn primary" data-action="next" '+(session.index>=total-1?"disabled":"")+'>下一题 →</button></div>';
 
-  var panel = renderAnswerPanel(q);
+  var panel = isMock ? "" : renderAnswerPanel(q);
   var map = session.ids.map(function(id, idx){
     var qq = BY_ID[id]; if(!qq) return "";
     var cls = "";
-    var a = state.answers[id] || {};
     if(idx===session.index) cls += " current";
-    if(session.correct[id]===true || (a.correct===true && !session.correct.hasOwnProperty(id))) cls += " correct";
-    if(session.correct[id]===false || (a.correct===false && !session.correct.hasOwnProperty(id))) cls += " wrong";
-    if(session.revealed[id] || a.viewed) cls += " viewed";
+    if(isMock){
+      if(isMockAnswered(qq)) cls += " viewed";
+    } else {
+      var a = state.answers[id] || {};
+      if(session.correct[id]===true || (a.correct===true && !session.correct.hasOwnProperty(id))) cls += " correct";
+      if(session.correct[id]===false || (a.correct===false && !session.correct.hasOwnProperty(id))) cls += " wrong";
+      if(session.revealed[id] || a.viewed) cls += " viewed";
+    }
     if(state.bookmarks.indexOf(id)>=0) cls += " bookmarked";
     return '<button class="'+cls+'" data-action="goto" data-index="'+idx+'" title="第 '+(idx+1)+' 题">'+(idx+1)+'</button>';
   }).join("");
 
   var examHead = "";
-  if(session.mode === "mock"){
+  if(isMock){
     var left = Math.max(0, session.duration - Math.round((Date.now()-session.startedAt)/1000));
-    var doneN = session.ids.filter(function(id){ return session.locked[id] || session.revealed[id]; }).length;
+    var doneN = session.ids.filter(function(id){ return BY_ID[id] && isMockAnswered(BY_ID[id]); }).length;
     examHead = '<div class="exam-head"><div class="timer'+(left<300?" warn":"")+'" id="mockTimer">'+fmtClock(left)+'</div>'
       +'<div class="exam-progress">已答 '+doneN+' / '+total+' 题<div class="bar"><span style="width:'+Math.round(doneN/total*100)+'%"></span></div></div>'
       +'<button class="btn primary sm" data-action="mock-submit">交卷</button></div>';
@@ -385,10 +449,12 @@ function renderPractice(){
   var title = session.title || "练习";
   var modeLabel = {wrong:"错题重练", favorites:"收藏回看", random:"随机练习", chapter:"章节练习", paper:"真题练习", mock:"模拟考试", type:"题型专项"}[session.mode] || "练习";
 
+  var mediaHtml = q.stemHtml ? '<div class="q-media">'+q.stemHtml+'</div>' : '';
+
   qsel("#view").innerHTML = ''
     +'<div class="page-head"><button class="icon-btn back" data-nav="home" aria-label="返回首页">←</button><div><h1>'+esc(title)+'</h1><p>第 '+(session.index+1)+' / '+total+' 题 · '+modeLabel+'</p></div><div class="head-actions"><button class="btn ghost sm" data-action="exit">退出练习</button></div></div>'
-    +examHead+'<div class="practice-layout"><section class="card question-card">'+qmeta+'<div class="q-title">'+esc(q.stem)+'</div>'+body+panel+actions+'</section>'
-    +'<aside class="card side-card"><h4>答题卡 · '+total+' 题</h4><div class="qmap">'+map+'</div><div class="map-legend"><span><i class="dot" style="background:var(--navy)"></i>当前</span><span><i class="dot" style="background:var(--green)"></i>正确</span><span><i class="dot" style="background:var(--red)"></i>错误</span><span><i class="dot" style="background:var(--amber-2)"></i>看过</span></div><div style="margin-top:14px;font-size:11px;color:var(--muted);line-height:1.8">快捷键：<b>A–H</b> 选项；<b>← →</b> 切题；<b>Enter</b> 提交；<b>B</b> 收藏；<b>?</b> 帮助</div></aside></div>';
+    +examHead+'<div class="practice-layout"><section class="card question-card">'+qmeta+'<div class="q-title">'+esc(q.stem)+'</div>'+mediaHtml+body+panel+actions+'</section>'
+    +'<aside class="card side-card"><h4>答题卡 · '+total+' 题</h4><div class="qmap">'+map+'</div><div class="map-legend"><span><i class="dot" style="background:var(--navy)"></i>当前</span><span><i class="dot" style="background:var(--green)"></i>正确</span><span><i class="dot" style="background:var(--red)"></i>错误</span><span><i class="dot" style="background:var(--amber-2)"></i>'+(isMock?'已作答':'看过')+'</span></div><div style="margin-top:14px;font-size:11px;color:var(--muted);line-height:1.8">快捷键：<b>A–H</b> 选项；<b>← →</b> 切题；<b>Enter</b> 提交；<b>B</b> 收藏；<b>?</b> 帮助</div></aside></div>';
 }
 
 function renderAnswerPanel(q){
@@ -401,6 +467,9 @@ function renderAnswerPanel(q){
   var label = "";
   if(q.answerLabel) label = '<span class="answer-label">'+esc(q.answerLabel)+'</span>';
   var body = q.answerHtml || "<p>暂无额外解析。</p>";
+  if(q.labGroup){
+    body += '<div><a class="lab-jump" href="lab.html#'+esc(q.labGroup)+'">去 Ubuntu 终端实操演练 ↗</a></div>';
+  }
   var self = "";
   if(!q.isObjective){
     var cur = session.self[q.id];
@@ -422,7 +491,8 @@ function submitObjective(key){
 }
 function chooseOption(key){
   var q = currentQ(); if(!q) return;
-  if(session.locked[q.id]) return;
+  var isMock = session.mode === "mock";
+  if(!isMock && session.locked[q.id]) return;
   if(q.type === "multi"){
     var arr = Array.isArray(session.selected[q.id]) ? session.selected[q.id].slice() : [];
     var i = arr.indexOf(key);
@@ -431,7 +501,7 @@ function chooseOption(key){
     session.selected[q.id] = arr;
     render(); return;
   }
-  if(state.settings.instant){ submitObjective(key); return; }
+  if(!isMock && state.settings.instant){ submitObjective(key); return; }
   session.selected[q.id] = key; render();
 }
 function submitMulti(){
@@ -445,14 +515,20 @@ function submitMulti(){
 }
 function chooseTF(key){
   var q = currentQ(); if(!q || q.type!=="bool") return;
-  if(session.locked[q.id]) return;
-  if(state.settings.instant){ submitObjective(key); return; }
+  var isMock = session.mode === "mock";
+  if(!isMock && session.locked[q.id]) return;
+  if(!isMock && state.settings.instant){ submitObjective(key); return; }
   session.selected[q.id] = key; render();
 }
 function revealAnswer(){
   var q = currentQ(); if(!q) return;
   session.revealed[q.id] = true;
-  if(q.isObjective){ session.viewed[q.id] = true; recordObjective(q, session.selected[q.id], false, true); }
+  if(q.isObjective){
+    session.locked[q.id] = true;
+    session.correct[q.id] = false;
+    session.viewed[q.id] = true;
+    recordObjective(q, session.selected[q.id], false, true);
+  }
   else { recordViewed(q); }
   render();
 }
@@ -507,14 +583,35 @@ function renderMockIntro(){
     +'<div class="card mock-side"><div class="card-label">Recent</div><h3 style="margin:8px 0 6px">最近模拟记录</h3>'+histHtml+'<button class="btn primary" data-action="start-mock" style="margin-top:16px">开始模拟考试</button></div></div>';
 }
 function renderMockExam(){ renderPractice(); }
+function isMockAnswered(q){
+  if(!session || !q) return false;
+  if(q.isObjective){
+    var sel = session.selected[q.id];
+    return q.type==="multi" ? (Array.isArray(sel) && sel.length>0) : (sel!==undefined);
+  }
+  var d = session.drafts[q.id];
+  if(!d) return false;
+  if(q.type==="fill") return Array.isArray(d) && d.some(function(v){ return String(v||"").trim().length>0; });
+  return !!(d.text && String(d.text).trim().length>0);
+}
+function gradeMockObjective(q){
+  var sel = session.selected[q.id];
+  if(q.type==="multi"){
+    if(!Array.isArray(sel) || !sel.length) return null;
+    return sel.slice().sort().join("") === q.answerLabel.split("").sort().join("");
+  }
+  if(sel===undefined) return null;
+  return sel === q.answerLabel;
+}
 function mockScoreNow(){
-  var right=0, wrong=0, objCount=0, selfSum=0, selfMax=0;
+  var right=0, wrong=0, unanswered=0, objCount=0, selfSum=0, selfMax=0;
   session.ids.forEach(function(id){
-    var q = BY_ID[id];
+    var q = BY_ID[id]; if(!q) return;
     if(q.isObjective){
       objCount++;
-      var a = state.answers[id];
-      if(a && a.correct===true) right++; else if(a && a.correct===false) wrong++;
+      if(session.correct[id]===true) right++;
+      else if(session.correct[id]===false) wrong++;
+      else unanswered++;
     } else {
       selfMax++;
       if(session.self[id]!==undefined) selfSum += session.self[id];
@@ -522,7 +619,7 @@ function mockScoreNow(){
   });
   var objScore = objCount ? Math.round(right/objCount*70) : 0;
   var selfScore = selfMax ? Math.round(selfSum/(selfMax*3)*30) : 0;
-  return {right:right, wrong:wrong, objCount:objCount, selfSum:selfSum, selfMax:selfMax,
+  return {right:right, wrong:wrong, unanswered:unanswered, objCount:objCount, selfSum:selfSum, selfMax:selfMax,
           objScore:objScore, selfScore:selfScore, score:objScore+selfScore};
 }
 function updateMockHistory(){
@@ -540,17 +637,24 @@ function submitMock(auto){
   var right = 0, wrong = 0, unanswered = 0, objCount = 0;
   session.ids.forEach(function(id){
     var q = BY_ID[id];
-    if(!q.isObjective) return;
+    if(!q || !q.isObjective) return;
     objCount++;
-    var a = state.answers[id];
-    if(a && a.correct===true) right++;
-    else if(a && a.correct===false) wrong++;
-    else unanswered++;
+    var g = gradeMockObjective(q);
+    var sel = session.selected[id];
+    if(g === null){
+      unanswered++;
+      session.correct[id] = undefined;
+    } else {
+      session.correct[id] = g;
+      if(g) right++; else wrong++;
+      recordObjective(q, Array.isArray(sel) ? sel.join("") : sel, g, false);
+    }
+    session.locked[id] = true;
   });
   var selfSum = 0, selfMax = 0;
   session.ids.forEach(function(id){
     var q = BY_ID[id];
-    if(q.isObjective) return;
+    if(!q || q.isObjective) return;
     selfMax++;
     var sc = session.self[id];
     if(sc!==undefined) selfSum += sc;
@@ -567,23 +671,12 @@ function submitMock(auto){
 }
 function renderMockResult(){
   if(!session || session.mode!=="mock" || !session.submitted){ view={name:"mock-intro"}; render(); return; }
-  var total = session.ids.length;
-  var right = 0, wrong = 0;
-  session.ids.forEach(function(id){
-    var q = BY_ID[id]; if(!q.isObjective) return;
-    var a = state.answers[id];
-    if(a && a.correct===true) right++; else if(a && a.correct===false) wrong++;
-  });
-  var objCount = session.ids.filter(function(id){ return BY_ID[id].isObjective; }).length;
-  var selfMax = total - objCount;
-  var selfSum = 0;
-  session.ids.forEach(function(id){ var q=BY_ID[id]; if(q.isObjective) return; if(session.self[id]!==undefined) selfSum += session.self[id]; });
-  var objScore = objCount ? Math.round(right/objCount*70) : 0;
-  var selfScore = selfMax ? Math.round(selfSum/(selfMax*3)*30) : 0;
-  var score = objScore + selfScore;
+  var scNow = mockScoreNow();
+  var right = scNow.right, wrong = scNow.wrong, objCount = scNow.objCount, selfMax = scNow.selfMax, selfSum = scNow.selfSum;
+  var objScore = scNow.objScore, selfScore = scNow.selfScore, score = scNow.score;
   var used = Math.round((Date.now()-session.startedAt)/1000);
 
-  var subjRows = session.ids.filter(function(id){ return !BY_ID[id].isObjective; }).map(function(id){
+  var subjRows = session.ids.filter(function(id){ return BY_ID[id] && !BY_ID[id].isObjective; }).map(function(id){
     var q = BY_ID[id]; var cur = session.self[id] || 0;
     return '<div style="padding:11px 0;border-bottom:1px solid var(--line-2)"><div style="display:flex;justify-content:space-between;gap:12px;font-size:12.5px"><b>'+q.num+'. '+esc(q.typeLabel)+'</b><span style="color:var(--muted)">自评 '+cur+' / 3</span></div><div style="display:flex;gap:6px;margin-top:7px">'
       +[0,1,2,3].map(function(v){ return '<button class="self-btn '+(cur===v?"on":"")+'" data-action="mock-self" data-id="'+id+'" data-score="'+v+'">'+["不会","有印象","基本掌握","熟练"][v]+'</button>'; }).join("")
@@ -593,11 +686,17 @@ function renderMockResult(){
   var detail = session.ids.map(function(id){
     var q = BY_ID[id]; if(!q) return "";
     var sel = session.selected[id];
+    var selStr = Array.isArray(sel) ? sel.join("") : sel;
     var stat;
-    if(q.isObjective){ stat = sel===q.answerLabel ? '<span class="mark ok">正确</span>' : (sel===undefined?'<span class="mark self">未答</span>':'<span class="mark no">错误</span>'); }
-    else { stat = '<span class="mark self">自评 '+(session.self[id]||0)+'/3</span>'; }
-    var ans = q.answerLabel ? '正确答案：<b>'+esc(q.answerLabel)+'</b>。' : '';
-    return '<details class="review-q"><summary><span class="no">'+q.num+'</span><span class="q">'+esc(q.stem).slice(0,80)+'</span>'+stat+'</summary><div class="review-body">'+ans+(q.answerHtml||"")+'</div></details>';
+    if(q.isObjective){
+      if(!selStr) stat = '<span class="mark self">未答</span>';
+      else stat = session.correct[id]===true ? '<span class="mark ok">正确 ('+esc(selStr)+')</span>' : '<span class="mark no">错误 (选 '+esc(selStr)+')</span>';
+    } else {
+      stat = '<span class="mark self">自评 '+(session.self[id]||0)+'/3</span>';
+    }
+    var ans = q.answerLabel ? '<p>正确答案：<b>'+esc(q.answerLabel)+'</b></p>' : '';
+    var media = q.stemHtml ? '<div class="q-media">'+q.stemHtml+'</div>' : '';
+    return '<details class="review-q"><summary><span class="no">'+q.num+'</span><span class="q">'+esc(q.stem).slice(0,80)+'</span>'+stat+'</summary><div class="review-body">'+media+ans+(q.answerHtml||"")+'</div></details>';
   }).join("");
 
   qsel("#view").innerHTML = ''
@@ -679,9 +778,10 @@ function openHelp(){
     +'<div><kbd>A</kbd> ~ <kbd>H</kbd>　选择选项</div>'
     +'<div><kbd>1</kbd> <kbd>2</kbd>　判断题：1 = 正确，2 = 错误</div>'
     +'<div><kbd>←</kbd> <kbd>→</kbd>　上一题 / 下一题</div>'
-    +'<div><kbd>Enter</kbd>　提交答案</div>'
+    +'<div><kbd>Enter</kbd>　提交答案 / 填空跳下一空</div>'
     +'<div><kbd>B</kbd>　收藏当前题</div>'
     +'<div><kbd>/</kbd>　聚焦搜索框</div>'
+    +'<div><kbd>Esc</kbd>　关闭弹窗或搜索</div>'
     +'<div><kbd>?</kbd>　打开本帮助</div>'
     +'</div><div class="modal-actions"><button class="btn primary" data-action="close-modal">知道了</button></div>');
 }
@@ -758,6 +858,7 @@ document.addEventListener("click", function(e){
   if(!el) return;
   var action = el.getAttribute("data-action");
   if(action==="random"){ navTo("random"); return; }
+  if(action==="resume"){ if(state.lastQuestionId && BY_ID[state.lastQuestionId]) openQuestion(state.lastQuestionId); else navTo("random"); return; }
   if(action==="mock"){ navTo("mock"); return; }
   if(action==="start-mock"){ startMock(); return; }
   if(action==="mock-again"){ startMock(); return; }
@@ -808,7 +909,16 @@ document.addEventListener("input", function(e){
 });
 
 document.addEventListener("keydown", function(e){
+  if(e.key==="Escape"){ closeModal(); closeSearch(); return; }
   var tag = (e.target.tagName||"").toUpperCase();
+  if(tag==="INPUT" && e.target.hasAttribute("data-fill") && e.key==="Enter"){
+    e.preventDefault();
+    var idx = +e.target.getAttribute("data-fill");
+    var nextInp = qsel('input[data-fill="'+(idx+1)+'"]');
+    if(nextInp){ nextInp.focus(); }
+    else if(session && session.mode!=="mock"){ revealAnswer(); }
+    return;
+  }
   if(tag==="INPUT" || tag==="TEXTAREA") return;
   if(e.key==="/"){ var si = qsel("#searchInput"); if(si){ e.preventDefault(); si.focus(); } return; }
   if(e.key==="?"){ openHelp(); return; }

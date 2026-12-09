@@ -226,6 +226,25 @@ b,strong{color:#0b2545}
 .review-doc pre code,.review-doc .cli code{background:none;border:0;padding:0;color:inherit;font-size:inherit}
 @media(max-width:980px){.review-doc pre,.review-doc .cli{font-size:11.5px;padding:10px 12px}}
 @media print{.review-doc pre,.review-doc .cli{background:#f4f6f8;color:#17191d;border:1px solid #d9dee5;white-space:pre-wrap;font-size:9pt}}
+.q-diagram{background:#f7f9fc;border:1px solid #dbe4ee;border-radius:10px;padding:12px 14px;margin:10px 0 14px;overflow-x:auto}
+.q-diagram-cap{font-size:11.5px;color:#52657a;margin-bottom:8px;font-weight:700}
+.q-diagram svg{display:block;width:100%;max-width:600px;height:auto;margin:0 auto;color:#52657a}
+.q-diagram .node-root{fill:#1c3f6e;stroke:#1c3f6e}
+.q-diagram .node-root-t{fill:#fff;font-weight:800;font-size:14px;font-family:Consolas,monospace}
+.q-diagram .node-mid{fill:#e9eff7;stroke:#0f766e;stroke-width:1.6}
+.q-diagram .node-leaf{fill:#fff;stroke:#cbd5e1;stroke-width:1.4}
+.q-diagram text{fill:#102a43;font-family:Consolas,Menlo,monospace;font-size:13px;font-weight:700}
+html[data-theme="dark"] .q-diagram{background:#0f1b2b;border-color:#26384d}
+html[data-theme="dark"] .q-diagram-cap,html[data-theme="dark"] .q-diagram svg{color:#9fb0c4}
+html[data-theme="dark"] .q-diagram .node-root{fill:#2dd4bf;stroke:#2dd4bf}
+html[data-theme="dark"] .q-diagram .node-root-t{fill:#062e2a}
+html[data-theme="dark"] .q-diagram .node-mid{fill:#13263d;stroke:#5eead4}
+html[data-theme="dark"] .q-diagram .node-leaf{fill:#101c2e;stroke:#2c425b}
+html[data-theme="dark"] .q-diagram text{fill:#e6f1ff}
+html[data-theme="magazine"] .q-diagram{background:#f8f4ea;border-color:#dfd6c3}
+html[data-theme="magazine"] .q-diagram .node-root{fill:#2c251d;stroke:#2c251d}
+html[data-theme="magazine"] .q-diagram .node-mid{fill:#efe8d8;stroke:#8a5a2b}
+html[data-theme="magazine"] .q-diagram .node-leaf{fill:#fffdf7;stroke:#d5cbb5}
 </style>
 <style id="themeStyles">
 
@@ -477,9 +496,9 @@ shutdown -r now                                      # 立即重启</div>
 <p><strong>数量限定符</strong>：<code>*</code> 匹配任意多个模式；<code>+</code> 匹配 1 个或多个模式；<code>?</code> 匹配模式表中任何一种模式；<code>@</code> 仅匹配模式表中一个给定模式；<code>!</code> 除给定模式表中的一个模式外可匹配其他任何字符串。</p>
 <h3>1.8.6 引号的作用【必考】</h3>
 <table><thead><tr><th>引号</th><th>作用</th></tr></thead><tbody><tr><td><strong>单引号 ' '</strong></td><td>括起来的字符串<strong>视为普通字符串</strong>，所有字符都失去特殊含义</td></tr><tr><td><strong>双引号 " "</strong></td><td>除 <strong>$、\\、单引号和双引号</strong> 仍作为特殊字符并保留其特殊功能外，其他都视为普通字符对待</td></tr><tr><td><strong>反引号</strong></td><td>括起来的字符串被 Shell 解释为<strong>命令行</strong>，执行时首先执行该命令行，并以它的<strong>标准输出结果替代</strong>该命令行（命令替换）</td></tr></tbody></table>
-<p>例：<code>a=2; echo "\$a"</code> 显示 <code>$a</code>（反斜杠转义了 $，不做变量替换）。</p>
+<p>例：<code>a=2; echo "\$a"</code> 显示 <code>$a</code>（反斜杠转义了 $，不做变量替换；若反斜杠与 $a 之间确有空格 <code>echo "\ $a"</code>，则会输出 <code>\ 2</code>）。</p>
 <h3>1.8.7 Shell 中的特殊字符【必考】</h3>
-<table><thead><tr><th>符号</th><th>含义</th></tr></thead><tbody><tr><td><code>#</code></td><td>注释</td></tr><tr><td><code>\\</code></td><td>跳转符号（转义），将特殊字符或通配符还原成一般字符</td></tr><tr><td>`</td><td>`</td><td>分隔两个管道命令</td></tr><tr><td><code>;</code></td><td>分隔多个命令</td></tr><tr><td><code>~</code></td><td>用户的主目录</td></tr><tr><td><code>$</code></td><td>变量前需要加的符号</td></tr><tr><td><code>&amp;</code></td><td>将该符号前的命令放到<strong>后台执行</strong></td></tr><tr><td><code>&amp;&amp;</code></td><td>逻辑与，前一个命令成功才执行后一个命令</td></tr><tr><td>`</td><td></td><td>`</td><td>逻辑或，前一个命令失败才执行后一个命令</td></tr></tbody></table>
+<table><thead><tr><th>符号</th><th>含义</th></tr></thead><tbody><tr><td><code>#</code></td><td>注释</td></tr><tr><td><code>\</code></td><td>跳转符号（转义），将特殊字符或通配符还原成一般字符</td></tr><tr><td><code>|</code></td><td>分隔两个管道命令</td></tr><tr><td><code>;</code></td><td>分隔多个命令</td></tr><tr><td><code>~</code></td><td>用户的主目录</td></tr><tr><td><code>$</code></td><td>变量前需要加的符号</td></tr><tr><td><code>&amp;</code></td><td>将该符号前的命令放到<strong>后台执行</strong></td></tr><tr><td><code>&amp;&amp;</code></td><td>逻辑与，前一个命令成功才执行后一个命令</td></tr><tr><td><code>||</code></td><td>逻辑或，前一个命令失败才执行后一个命令</td></tr></tbody></table>
 <div class="trap"><span class="lab">易错</span>注意：<code>$</code> <strong>不能</strong>用于分隔多个命令。可以分隔命令的有：<code>;</code>、<code>&amp;&amp;</code>、<code>||</code>、<code>|</code>。</div>
 <h3>1.8.8 环境变量【★★★★★】</h3>
 <p><strong>必背环境变量</strong>：</p>
@@ -526,7 +545,7 @@ cat /etc/passwd | grep zhang # 查找特定用户</div>
 <pre>zhang:x:1001:1001:zhang,,,:/home/zhang:/bin/bash</pre>
 <h3>2.1.2 Ubuntu 的超级用户权限与管理员【★★★★★】</h3>
 <p>许多系统配置和管理操作需要 root 权限。Linux 提供了特殊机制，让普通用户<strong>临时</strong>具备 root 权限：</p>
-<ol><li><strong>su 命令</strong>：将自己提升为 root 权限 ``<code> su [选项] [用户登录名] </code>``</li><li><strong>sudo 命令</strong>：使用命令行工具临时使用 root 身份运行程序，<strong>执行完毕后自动返回到普通用户状态</strong> ``<code> sudo [选项] &lt;命令&gt; ... </code>``</li></ol>
+<ol><li><strong>su 命令</strong>：将自己提升为 root 权限：<code>su [选项] [用户登录名]</code></li><li><strong>sudo 命令</strong>：使用命令行工具临时使用 root 身份运行程序，<strong>执行完毕后自动返回到普通用户状态</strong>：<code>sudo [选项] &lt;命令&gt; ...</code></li></ol>
 <p><strong>Ubuntu 管理员</strong>：</p>
 <ul><li>Ubuntu <strong>默认禁用 root 账户</strong>，在安装过程中只是设置一个普通用户，并且让它<strong>自动成为 Ubuntu 管理员</strong>。</li><li>Ubuntu 管理员是指<strong>具有管理权限的普通用户</strong>，有权执行删除用户、安装软件和驱动程序等管理工作。</li><li>其权限<strong>比标准用户高，比超级管理员（root）低很多</strong>。</li><li>在图形界面中执行系统管理任务时，一般会<strong>弹出认证对话框，要求输入当前管理员账户的密码</strong>。</li></ul>
 <p><strong>启用 root 登录（建议不使用）</strong>：</p>
@@ -925,7 +944,7 @@ sudo add-apt-repository -r ppa:user/ppa-name   # 删除 PPA 源</div>
 <div class="tip"><span class="lab">提示</span>提示：Ubuntu 22.04 不需要 apt update 命令，因为它在添加 PPA 源后会自动刷新存储库缓存。</div>
 <p>很多 PPA 软件源提供多个版本，包括正式稳定版、每日创建版、开发版、测试版等。具体软件包的表示可到 <strong>launchpad.net</strong> 网站查看。</p>
 <h2>5.4 安装 deb 软件包 —— dpkg【★★★★★】</h2>
-<p><strong>deb 软件包由 3 部分组成：数据包、控制包、脚本。</strong></p>
+<p><strong>deb 软件包由 3 部分组成：数据包、控制包、脚本</strong>（底层基于 <code>ar</code> 归档格式，包含 <code>debian-binary</code>、控制归档 <code>control.tar.*</code> 与数据归档 <code>data.tar.*</code>）。</p>
 <table><thead><tr><th>命令</th><th>作用</th></tr></thead><tbody><tr><td><strong>dpkg -l 软件包名</strong></td><td>列出软件包的<strong>简要信息</strong></td></tr><tr><td><strong>dpkg -s 软件包名</strong></td><td>查看软件包状态的<strong>详细信息</strong></td></tr><tr><td><strong>dpkg -S 软件包名</strong></td><td>获知<strong>已安装的软件包拥有哪些文件</strong></td></tr><tr><td><strong>dpkg -i 软件包文件名</strong></td><td><strong>安装</strong> deb 软件包</td></tr><tr><td>dpkg -r 软件包名</td><td>卸载</td></tr><tr><td>dpkg -L 软件包名</td><td>列出该包安装的所有文件</td></tr></tbody></table>
 <div class="cli">sudo dpkg -i sogoupinyin_2.3.1.0112_amd64.deb   # 安装搜狗输入法
 sudo apt-get -f install                          # 若依赖不全，修复依赖</div>
@@ -1037,7 +1056,7 @@ renice +1 987 -u daemon root -p 32</div>
 <p><strong>默认启动目标</strong>由 <strong>/lib/systemd/system/default.target</strong> 定义。</p>
 <h3>6.2.4 systemd 单元文件【★★★★★】</h3>
 <p><strong>配置文件保存目录</strong>：</p>
-<ul><li><strong>/lib/systemd/system</strong>（或 /usr/lib/systemd/system）：每个服务的主要启动脚本，类似 /etc/init.d/</li><li><strong>/run/systemd/system</strong>：运行时配置</li><li><strong>/etc/systemd/system</strong>：管理员配置</li></ul>
+<ul><li><strong>/lib/systemd/system</strong>（或 /usr/lib/systemd/system）：每个服务的主要启动脚本，类似 /etc/init.d/</li><li><strong>/run/systemd/system</strong>：系统<strong>执行过程中产生的运行时</strong>配置与服务脚本（易考填空）</li><li><strong>/etc/systemd/system</strong>：管理员自定义配置与覆盖目录（优先级最高）</li></ul>
 <p><strong>单元文件的三个主要节【必背】</strong>：</p>
 <pre>[Unit]
 Description=CUPS Scheduler
@@ -1054,7 +1073,8 @@ WantedBy=printer.target</pre>
 <p><strong>[Service] 节常用字段【必背】</strong>：</p>
 <table><thead><tr><th>字段</th><th>作用</th></tr></thead><tbody><tr><td><strong>Type</strong></td><td>配置单元进程启动时的类型，影响执行和关联选项的功能</td></tr><tr><td><strong>ExecStart</strong></td><td>指定<strong>启动</strong>单元的命令或者脚本。ExecStartPre 和 ExecStartPost 指定在 ExecStart 之前或之后执行的脚本</td></tr><tr><td><strong>ExecStop</strong></td><td>指定单元<strong>停止</strong>时执行的命令或者脚本</td></tr><tr><td><strong>ExecReload</strong></td><td>指定单元<strong>重新装载</strong>时执行的命令或者脚本</td></tr><tr><td><strong>Restart</strong></td><td>如果设置为 <strong>always</strong>，服务重启时进程会退出，会通过 systemctl 命令执行清除并重启的操作</td></tr><tr><td>RemainAfterExit</td><td>如果设置为 true，服务会被认为是在活动状态</td></tr></tbody></table>
 <p><strong>编写单元文件的步骤</strong>：</p>
-<ol><li>在 /etc/systemd/system/ 目录创建单元文件</li><li>修改该文件权限，确保只能被 root 用户编辑</li><li>在该文件中添加配置信息</li><li>通知 systemd 该单元已添加，并开启该服务： ``<code>bash sudo systemctl daemon-reload sudo systemctl enable --now 服务名.service </code>``</li></ol>
+<ol><li>在 /etc/systemd/system/ 目录创建单元文件</li><li>修改该文件权限，确保只能被 root 用户编辑</li><li>在该文件中添加配置信息</li><li>通知 systemd 该单元已添加，并开启该服务：<div class="cli">sudo systemctl daemon-reload
+sudo systemctl enable --now 服务名.service</div></li></ol>
 <p><strong>单元文件与启动目标的关系</strong>：</p>
 <ul><li>传统的方案：服务启动脚本对应运行级别</li><li>systemd 的方案：单元文件对应启动目标</li><li>将基本的单元文件存放在 /usr/lib/systemd/system/ 目录下，不同的启动目标要装载的单元配置文件以<strong>软链接</strong>方式映射到 /etc/systemd/system/ 目录下对应的启动目标子目录下，如 multi-user.target 装载的单元链接到 <strong>/etc/systemd/system/multi-user.target.wants/</strong> 目录下</li><li>放在 *.wants 子目录下的单元文件等同于在 [Unit] 节中的 Wants 字段</li></ul>
 <p><strong>target 单元文件</strong>：启动目标使用 target 单元文件描述，扩展名是 <strong>.target</strong>，其唯一目的是将其他 systemd 单元文件通过一连串的依赖关系组织在一起。</p>
@@ -1535,20 +1555,52 @@ clean:
 <h3>8.4.8 make 的工作方式（7 步）</h3>
 <ol><li>读入所有的 Makefile 文件</li><li>读入被 include 语句嵌入的其他 Makefile 文件</li><li>初始化这些文件中的变量</li><li>推导隐式规则，并分析所有规则</li><li>为所有的目标文件创建依赖关系链</li><li>根据依赖关系，决定哪些目标需要重新生成</li><li>执行生成目标的命令</li></ol>
 <h3>8.4.9 【综合题】按要求编写 Makefile</h3>
-<p><strong>题目</strong>：简要说明 Makefile 文件的作用及编写规则，并建立 Makefile 文件，通过该 Makefile 可以编译可执行文件 ABC，并能实现删除目标文件、安装及卸载功能。</p>
+<p><strong>题目</strong>：简要说明 Makefile 文件的作用及编写规则，并根据下列模块关系图，建立 Makefile 文件，通过该 Makefile 可以编译可执行文件 ABC，并能实现删除目标文件、安装及卸载功能。</p>
+<div class="q-diagram"><div class="q-diagram-cap">模块依赖关系图（综合习题四 · 第 11 题原图）</div><svg viewBox="0 0 640 245" role="img" aria-label="ABC 与 a.o、b.o、c.o 及源文件依赖关系图">
+  <defs><marker id="depArrow1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"/></marker></defs>
+  <g stroke="currentColor" stroke-width="1.6" fill="none">
+    <line x1="275" y1="36" x2="115" y2="90" marker-end="url(#depArrow1)"/>
+    <line x1="320" y1="44" x2="320" y2="90" marker-end="url(#depArrow1)"/>
+    <line x1="365" y1="36" x2="525" y2="90" marker-end="url(#depArrow1)"/>
+    <line x1="95" y1="130" x2="58" y2="188" marker-end="url(#depArrow1)"/>
+    <line x1="125" y1="130" x2="178" y2="188" marker-end="url(#depArrow1)"/>
+    <line x1="290" y1="130" x2="210" y2="188" marker-end="url(#depArrow1)"/>
+    <line x1="320" y1="130" x2="320" y2="188" marker-end="url(#depArrow1)"/>
+    <line x1="350" y1="130" x2="430" y2="188" marker-end="url(#depArrow1)"/>
+    <line x1="510" y1="130" x2="462" y2="188" marker-end="url(#depArrow1)"/>
+    <line x1="540" y1="130" x2="582" y2="188" marker-end="url(#depArrow1)"/>
+  </g>
+  <g>
+    <rect x="268" y="10" width="104" height="34" rx="8" class="node-root"/><text x="320" y="32" text-anchor="middle" class="node-root-t">ABC</text>
+    <rect x="64" y="94" width="92" height="34" rx="7" class="node-mid"/><text x="110" y="116" text-anchor="middle">a.o</text>
+    <rect x="274" y="94" width="92" height="34" rx="7" class="node-mid"/><text x="320" y="116" text-anchor="middle">b.o</text>
+    <rect x="484" y="94" width="92" height="34" rx="7" class="node-mid"/><text x="530" y="116" text-anchor="middle">c.o</text>
+    <rect x="18" y="192" width="76" height="32" rx="6" class="node-leaf"/><text x="56" y="213" text-anchor="middle">a.c</text>
+    <rect x="148" y="192" width="76" height="32" rx="6" class="node-leaf"/><text x="186" y="213" text-anchor="middle">a.h</text>
+    <rect x="282" y="192" width="76" height="32" rx="6" class="node-leaf"/><text x="320" y="213" text-anchor="middle">b.c</text>
+    <rect x="414" y="192" width="76" height="32" rx="6" class="node-leaf"/><text x="452" y="213" text-anchor="middle">b.h</text>
+    <rect x="546" y="192" width="76" height="32" rx="6" class="node-leaf"/><text x="584" y="213" text-anchor="middle">c.c</text>
+  </g>
+</svg></div>
 <p><strong>作用</strong>：Makefile 是 make 工具自动完成编译工作的依据。它定义了源文件之间的依赖关系，说明了如何编译各个源文件并连接生成可执行文件。当某个源文件被修改时，make 只重新编译依赖于它的文件，从而大大提高编译效率。</p>
 <p><strong>编写规则</strong>：每条规则包括<strong>目标（target）</strong>、<strong>条件（prerequisites，依赖文件）</strong> 和<strong>命令（command）</strong> 三要素，命令必须以 <strong>Tab</strong> 开头。还可使用变量、自动变量、伪目标、模式规则和隐式规则。</p>
 <pre>CC = gcc
-CFLAGS = -Wall -O -g
-OBJS = main.o add.o dec.o mul.o div.o
+CFLAGS = -Wall -O2 -g
+OBJS = a.o b.o c.o
 TARGET = ABC
 
 all: $(TARGET)
 
-$(TARGET): $(OBJS)
+ABC: $(OBJS)
 	$(CC) $^ -o $@
 
-%.o: %.c
+a.o: a.c a.h
+	$(CC) $(CFLAGS) -c $&lt; -o $@
+
+b.o: b.c a.h b.h
+	$(CC) $(CFLAGS) -c $&lt; -o $@
+
+c.o: c.c b.h
 	$(CC) $(CFLAGS) -c $&lt; -o $@
 
 clean:
@@ -1561,7 +1613,7 @@ uninstall:
 	rm -f /usr/local/bin/$(TARGET)
 
 .PHONY: all clean install uninstall</pre>
-<p><strong>说明</strong>：make 编译生成 ABC；make clean 删除目标文件；make install 安装；make uninstall 卸载。</p>
+<p><strong>说明</strong>：make 编译生成 ABC；make clean 删除目标文件；make install 安装到 /usr/local/bin；make uninstall 卸载。</p>
 <h2>8.5 Autotools 自动生成 Makefile</h2>
 <h3>8.5.1 Autotools 概念</h3>
 <p>对于一个较大的项目而言，完全手动建立 Makefile 是一件费力而又容易出错的工作，因此需要 Autotools 系列工具自动生成 Makefile 文件。</p>
@@ -1602,7 +1654,7 @@ sudo apt-get install geany   # 安装 Geany 文本编辑器</div>
 <h3>9.2.1 变量的命名规则【★★★★★ 必考】</h3>
 <p>变量名<strong>只能包含字母、数字和下划线</strong>。</p>
 <ol><li>变量名可以<strong>字母或下划线打头</strong>，但<strong>不能以数字打头</strong>。例如 message_1 可行，1_message 不可行</li><li>变量名<strong>不能包含空格</strong>，但可使用下划线来分隔其中的单词。例如 greeting_message 可行，greeting message 会引发错误</li><li><strong>不要将 Python 关键字和函数名用作变量名</strong>，如 print</li><li>变量名应既简短又具有描述性</li><li>慎用小写字母 l 和大写字母 O，因为它们可能被人错看成数字 1 和 0</li></ol>
-<div class="trap"><span class="lab">易错</span><strong>高频题</strong>：下列可作为变量名的是 → <strong>my_name</strong>（而 2_ab 以数字开头、False 和 with 是关键字，都不能用）。</div>
+<div class="trap"><span class="lab">易错</span><strong>高频题</strong>：下列可作为变量名的是 → <strong>true</strong>（Python 区分大小写：<code>True</code>、<code>False</code>、<code>with</code> 是关键字，<code>2_ab</code> 以数字开头，都不能用；全小写 <code>true</code> 不是关键字）。</div>
 <h3>9.2.2 字符串</h3>
 <p>字符串就是<strong>一系列字符</strong>，用<strong>引号</strong>（单引号或双引号均可）括起来。</p>
 <table><thead><tr><th>方法/操作</th><th>作用</th></tr></thead><tbody><tr><td><strong>title()</strong></td><td>以<strong>首字母大写</strong>的方式显示每个单词</td></tr><tr><td>upper()</td><td>全部转为大写</td></tr><tr><td>lower()</td><td>全部转为小写</td></tr><tr><td><strong>+</strong></td><td><strong>合并（拼接）</strong> 字符串</td></tr><tr><td><strong>反斜杠 t</strong></td><td>制表符</td></tr><tr><td><strong>反斜杠 n</strong></td><td>换行符</td></tr><tr><td>strip()</td><td>去除首尾空白</td></tr><tr><td>split()</td><td>拆分字符串</td></tr></tbody></table>
@@ -1814,15 +1866,15 @@ from collections import OrderedDict       # Python 标准库</pre>
 <pre># 华氏温度转换为摄氏温度
 F = float(input("请输入华氏温度："))
 C = (F - 32) / 1.8
-print("摄氏温度为：%.2f" % C)</pre>
-<p>运行示例：</p>
-<pre>请输入华氏温度：100
-摄氏温度为：37.78</pre>
-<p><strong>说明</strong>：input() 返回字符串，必须用 float() 转换；%.2f 保留两位小数，也可用 f-string 写法。</p>
+print("摄氏温度(C)为：%.2f" % C)</pre>
+<p>运行示例（原卷示例输入 <code>96</code>，按公式精确输出 <code>35.56</code>；原卷截图显示 <code>76</code> 系印刷笔误）：</p>
+<pre>请输入华氏温度：96
+摄氏温度(C)为：35.56</pre>
+<p><strong>说明</strong>：input() 返回字符串，必须用 float() 转换；%.2f 保留两位小数，也可用 f-string 写法；反向转换公式为 F = C * 1.8 + 32。</p>
 <h3>9.10.2 【原题】三个整数求最大值</h3>
 <p><strong>题目</strong>：定义一个名为 max 的函数，从键盘输入 3 个整数，输出其中的最大值。</p>
-<pre># 定义函数求三个数中的最大值
-def max_num(a, b, c):
+<pre># 按题目要求定义名为 max 的函数
+def max(a, b, c):
     m = a
     if b &gt; m:
         m = b
@@ -1830,18 +1882,24 @@ def max_num(a, b, c):
         m = c
     return m
 
-x = int(input("请输入第1个整数："))
-y = int(input("请输入第2个整数："))
-z = int(input("请输入第3个整数："))
-print("最大值为：", max_num(x, y, z))</pre>
-<p><strong>说明</strong>：函数名可自定义（如 max_num）以避免覆盖 Python 内置的 max() 函数；也可直接用 max(x, y, z)。</p>
+x = int(input("请输入第1个数："))
+y = int(input("请输入第2个数："))
+z = int(input("请输入第3个数："))
+print("其中，最大值为：", max(x, y, z))</pre>
+<p>运行示例（原卷第 23 题示例）：</p>
+<pre>请输入第1个数：4
+请输入第2个数：8
+请输入第3个数：6
+其中，最大值为：8</pre>
+<p><strong>说明</strong>：本题题干指定函数名为 <code>max</code>，按题设实现即可；实际工程开发中建议命名为 <code>max_num</code> 等，避免遮蔽 Python 内置的 <code>max()</code> 函数。</p>
 <h3>9.10.3 【原题】学生成绩降序排序</h3>
-<p><strong>题目</strong>：将表格中的数据按成绩从高到低进行排序输出排序结果。（提示：将每个学生的成绩作为一个字典对象存入列表，用列表 sort() 方法完成自定义排序）</p>
+<p><strong>题目</strong>：将表格中的数据（Zhang San 78、Li Si 82、Wang Wu 86、Liu Liu 65、Yang Qi 90）按成绩从高到低进行排序输出排序结果。（提示：将每个学生的成绩作为一个字典对象存入列表，用列表 sort() 方法完成自定义排序）</p>
 <pre>students = [
-    {'name': '张三', 'score': 85},
-    {'name': '李四', 'score': 92},
-    {'name': '王五', 'score': 78},
-    {'name': '赵六', 'score': 95},
+    {'name': 'Zhang San', 'score': 78},
+    {'name': 'Li Si',     'score': 82},
+    {'name': 'Wang Wu',   'score': 86},
+    {'name': 'Liu Liu',   'score': 65},
+    {'name': 'Yang Qi',   'score': 90},
 ]
 
 def get_score(stu):
@@ -1850,9 +1908,16 @@ def get_score(stu):
 students.sort(key=get_score, reverse=True)
 # 也可写成 students.sort(key=lambda s: s['score'], reverse=True)
 
-print("姓名\t成绩")
-for stu in students:
-    print("{}\t{}".format(stu['name'], stu['score']))</pre>
+print("{:&lt;6}{:&lt;12}{}".format("排名", "姓名", "成绩"))
+for rank, stu in enumerate(students, 1):
+    print("{:&lt;6}{:&lt;12}{}".format(rank, stu['name'], stu['score']))</pre>
+<p>运行输出（对应原卷预期结果图）：</p>
+<pre>排名  姓名        成绩
+1     Yang Qi     90
+2     Wang Wu     86
+3     Li Si       82
+4     Zhang San   78
+5     Liu Liu     65</pre>
 <p><strong>说明</strong>：sort(key=函数, reverse=True) 中 key 指定排序依据，reverse=True 表示降序；若需保留原列表，可用 sorted()。</p>
 <h2>9.11 Python 语法速查表</h2>
 <table><thead><tr><th>项目</th><th>写法</th></tr></thead><tbody><tr><td>列表</td><td><code>[1, 2, 3]</code></td></tr><tr><td>元组</td><td><code>(1, 2, 3)</code></td></tr><tr><td>字典</td><td><code>{'a': 1, 'b': 2}</code></td></tr><tr><td>索引</td><td><code>lst[0]</code>（第一个）、<code>lst[-1]</code>（最后一个）</td></tr><tr><td>切片</td><td><code>lst[1:4]</code>（不含 4）、<code>lst[:]</code>（复制）</td></tr><tr><td>添加</td><td><code>lst.append(x)</code> / <code>lst.insert(i, x)</code></td></tr><tr><td>删除</td><td><code>del lst[i]</code> / <code>lst.pop()</code> / <code>lst.remove(x)</code></td></tr><tr><td>排序</td><td><code>lst.sort()</code>（永久）/ <code>sorted(lst)</code>（临时）</td></tr><tr><td>长度</td><td><code>len(lst)</code></td></tr><tr><td>遍历</td><td><code>for x in lst:</code></td></tr><tr><td>范围</td><td><code>range(1, 6)</code>（1~5）</td></tr><tr><td>条件</td><td><code>if cond:</code> / <code>elif</code> / <code>else</code></td></tr><tr><td>循环</td><td><code>while cond:</code> / <code>for x in lst:</code></td></tr><tr><td>跳出/跳过</td><td><code>break</code> / <code>continue</code></td></tr><tr><td>函数</td><td><code>def f(a, b=1):</code> / <code>return x</code></td></tr><tr><td>类</td><td><code>class A:</code> / <code>def __init__(self):</code></td></tr><tr><td>继承</td><td><code>class B(A):</code> / <code>super().__init__()</code></td></tr><tr><td>输入</td><td><code>input()</code>（返回字符串）</td></tr><tr><td>转换</td><td><code>int()</code> / <code>float()</code> / <code>str()</code></td></tr><tr><td>注释</td><td><code># 注释</code></td></tr></tbody></table>
@@ -1924,13 +1989,13 @@ Python：[] 列表 () 元组 {} 字典 ；索引从0 ；-1 最后
 <p>解析：history 显示历史命令列表；pwd 显示当前目录；Tab 是补全键；| 是管道。</p>
 <p><strong>7.</strong> 在终端输入：a=2; echo "\$a"，将显示____。</p>
 <p><strong>答案：B（$a）</strong></p>
-<p>解析：双引号内的反斜杠转义了 $，因此不做变量替换，原样输出字符 $a。若写成 echo "$a" 则输出 2。</p>
+<p>解析：双引号内的反斜杠转义了 $，因此不做变量替换，原样输出字符 $a。若写成 echo "$a" 则输出 2。（注：原卷排版中反斜杠与 $a 间看似有空隙；若真实终端确有空格 <code>echo "\ $a"</code>，则输出 A 项 <code>\ 2</code>。）</p>
 <p><strong>8.</strong> vim 中_____命令是不保存强制退出。</p>
 <p><strong>答案：C（:q!）</strong></p>
 <p>解析：:q! 强制退出且不保存；:wq 保存并退出；:wq! 强制保存退出。</p>
 <p><strong>9.</strong> 下面关于 Shell 的说法，不正确的是______。</p>
-<p><strong>答案：A（一种编译程序，把 C 语言编译成机器码）</strong></p>
-<p>解析：Shell 是命令解释器，不是编译器。它既是命令语言解释器、脚本程序语言，也是用户与内核之间的接口（操作系统的外壳）。</p>
+<p><strong>答案：D（刷题站修订错误项：Shell 是一种编译程序，可把 C 语言编译成机器码）</strong></p>
+<p>解析：Shell 是命令解释器，不是编译器。原卷 PDF 四个选项（A. 一种命令语言解释器 / B. 一种脚本程序语言 / C. 操作系统的外壳 / D. 用户与 Linux 内核之间的接口程序）按第 1 章课件均正确，系原卷命制疏漏。</p>
 <p><strong>10.</strong> ls 命令的哪个参数可以显示子目录下的所有文件？</p>
 <p><strong>答案：C（-R）</strong></p>
 <p>解析：-R 递归处理，列出当前目录及所有子目录的内容；-A 显示除 . 和 .. 外的所有文件；-d 仅显示目录本身；-t 按时间排序。</p>
@@ -2076,7 +2141,7 @@ id userb; groups userb; grep userb /etc/passwd       # 验证</div>
 <p>解析：configure 检查环境生成 Makefile，make 编译，make install 安装。</p>
 <p><strong>30.</strong> 在 ubuntu 中用 <strong>/etc/apt/sources.list</strong> 存放软件包的安装和更新源的地址。</p>
 <p><strong>31.</strong> 在 Ubuntu 中，通过 apt 安装和更新软件包时，已下载到本地的软件包存放在 <strong>/var/cache/apt/archives</strong> 目录中。</p>
-<p><strong>32.</strong> deb 软件采用 <strong>.deb</strong> 文件格式，由 <strong>数据包</strong>、<strong>控制包</strong> 和 <strong>脚本</strong> 3 部分组成。</p>
+<p><strong>32.</strong> deb 软件采用 <strong>.deb</strong> 文件格式，由 <strong>数据包</strong>、<strong>控制包</strong> 和 <strong>脚本</strong> 3 部分组成（底层基于 <code>ar</code> 归档，包含 <code>debian-binary</code>、<code>control.tar.*</code> 与 <code>data.tar.*</code>）。</p>
 <p><strong>33. APT 软件包</strong></p>
 <p>答：APT（Advanced Packaging Tools）是 Debian 及其派生发行版（如 Ubuntu）的软件包管理器，建立在 dpkg 之上。基本功能：从 Internet 上的软件源下载最新的软件包元数据、二进制包或源代码包；利用下载到本地的元数据完成软件包搜索和系统更新；安装和卸载时自动寻找最新版本并自动解决依赖关系；支持从一个发布版本升级到新版本。常用命令有 apt-get（update、upgrade、install、remove、purge、autoremove、clean）和 apt-cache（search、show、depends、policy）。图形化前端是新立得（Synaptic）。</p>
 <p><strong>34. 使用源代码编译安装软件的基本步骤。</strong></p>
@@ -2089,7 +2154,7 @@ id userb; groups userb; grep userb /etc/passwd       # 验证</div>
 <p><strong>4.</strong> 在 Ubuntu 18.04 中 <strong>init（systemd）</strong> 是系统的第一个进程，以后所有进程都是该进程的 <strong>子进程</strong>。</p>
 <p><strong>5.</strong> Systemd 是用于 <strong>管理（初始化）</strong> 系统的 <strong>守护</strong> 进程。</p>
 <p><strong>6.</strong> Linux 有三种用户空间的系统初始化方式，分别是 <strong>System V init</strong>、<strong>Upstart</strong> 和 <strong>systemd</strong>。</p>
-<p><strong>7.</strong> 在 Ubuntu 18.04 系统中，系统执行过程中产生的服务脚本存放在 <strong>/etc/init.d</strong> 目录下。</p>
+<p><strong>7.</strong> 在 Ubuntu 18.04 系统中，系统执行过程中产生的服务脚本存放在 <strong>/run/systemd/system</strong> 目录下（注：<code>/lib/systemd/system</code> 为软件包默认单元脚本，<code>/etc/systemd/system</code> 为管理员自定义配置，<code>/etc/init.d</code> 为传统 System V 脚本）。</p>
 <p><strong>8.</strong> PID 是 <strong>进程标识符（进程号，Process ID）</strong>。</p>
 <h3>二、单选题</h3>
 <p><strong>9.</strong> Linux 用于启动系统所需加载的内核程序位于______。</p>
@@ -2126,9 +2191,9 @@ id userb; groups userb; grep userb /etc/passwd       # 验证</div>
 <p><strong>21.</strong> 在一行内运行多个命令需要下列______字符隔开。</p>
 <p><strong>答案：C（;）</strong></p>
 <p>解析：分号 ; 顺序分隔多个命令；@、$、* 都不能分隔命令。</p>
-<p><strong>22.</strong> （题目选项不完整）关于命令行提示符的输出格式，典型形式为：</p>
-<p><strong>答案：current Path: /home/zs-112</strong></p>
-<p>解析：该题考查 pwd 之类的输出格式。Ubuntu 中普通用户提示符形如 zs@ubuntu:~$，pwd 输出绝对路径 /home/zs-112。</p>
+<p><strong>22.</strong> 在终端里执行 <code>echo "current Path: `pwd`."</code> 结果是：（ ）</p>
+<p><strong>答案：B（current Path: /home/zs-112）</strong></p>
+<p>解析：双引号内保留反引号（<code>`...`</code>）的命令替换功能，会先执行 <code>pwd</code> 并将其输出替换进字符串。注：原卷 B 选项漏印末尾句点，真实终端实际输出为 <code>current Path: /home/zs-112.</code>。</p>
 <p><strong>23.</strong> 下列哪个表达式可以测试文件 wenjian.txt 是否具有可读权限？</p>
 <p><strong>答案：B（[ -r wenjian.txt ]）</strong></p>
 <p>解析：-r 测试可读；-f 测普通文件；-e 测存在。注意 B 选项书写时方括号内侧必须有空格。</p>
@@ -2167,19 +2232,27 @@ fi</div>
 <p>解析：先生成 .o 目标文件，再用 ar -cr 归档成 .a 静态库，顺序不能反。</p>
 <p><strong>4.</strong> 在 Linux 系统中，下列哪个命令可以将源 test.c 生成<strong>动态库</strong>文件的？</p>
 <p><strong>答案：C（gcc -fPIC -c test.c ; gcc -shared libtest.so test.o）</strong></p>
-<p>解析：先编译为位置无关代码（-fPIC），再用 -shared 生成 .so 动态库。</p>
+<p>解析：先编译为位置无关代码（-fPIC），再用 -shared 生成 .so 动态库。（注：原卷选项漏写了 <code>-o</code>，实际终端需写为 <code>gcc -shared -o libtest.so test.o</code>。）</p>
 <p><strong>5.</strong> GDB 是一款 Unix/Linux 的程序调试工具，下列哪个命令是用于<strong>启动</strong>被调试程序的？</p>
 <p><strong>答案：B（run）</strong></p>
 <p>解析：在 GDB 交互界面中用 run 启动程序；gdb 是启动调试器本身；gcc -g 是编译时生成调试信息；continue 是继续运行。</p>
 <p><strong>6.</strong> 在下图的 Makefile 文件中，$^ 表示_____。</p>
-<p><strong>答案：D（$(Objects)，即所有依赖文件）</strong></p>
-<p>解析：$^ 表示<strong>所有依赖文件</strong>列表；$@ 表示目标；$&lt; 表示第一个依赖文件。</p>
+<pre>CFLAGS = -lm
+CC = gcc
+Target = calculate
+Objects = main.o add.o sub.o mul.o div.o input.o
+$(Target):$(Objects)
+	$(CC) $(CFLAGS) $^ -o $@
+%.o: %.c %.h
+	$(CC) -c $&lt; -o $@</pre>
+<p><strong>答案：D（$(Objects)）</strong></p>
+<p>解析：在该规则 <code>$(Target):$(Objects)</code> 中，<code>$^</code> 表示<strong>所有依赖文件</strong>，对应 <code>$(Objects)</code>；<code>$@</code> 表示目标（<code>calculate</code>）；<code>$&lt;</code> 表示第一个依赖文件。</p>
 <p><strong>7.</strong> 在图中的 Makefile 文件中，哪项可以表示 .c 文件？</p>
-<p><strong>答案：C（$&lt;）</strong></p>
-<p>解析：在 %.o: %.c 这样的模式规则中，$&lt; 就是对应的 .c 源文件。</p>
+<p><strong>答案：C（$&lt;，对应原图 A/B/C/D 选项中的 $&lt;）</strong></p>
+<p>解析：在 <code>%.o: %.c %.h</code> 模式规则中，<code>$&lt;</code> 表示第一个依赖文件，即对应的 <code>.c</code> 源文件。</p>
 <p><strong>8.</strong> 在 Linux 中欲将 ./lib 目录下的动态库文件 libtest.so，链接到 main.c 文件，生成可执行文件 programe，正确的命令是_____</p>
 <p><strong>答案：A（gcc test.c -o programe -I./include -L./lib -ltest）</strong></p>
-<p>解析：-I 指定头文件目录，-L 指定库目录，-l 指定库名（省略 lib 前缀与 .so 后缀）。</p>
+<p>解析：-I 指定头文件目录，-L 指定库目录，-l 指定库名（省略 lib 前缀与 .so 后缀）。注：题干写 <code>main.c</code>、选项写 <code>test.c</code> 属原卷印刷笔误。</p>
 <p><strong>9.</strong> 以下关于 make 和 Makefile 的说法中，不正确的是（ ）。</p>
 <p><strong>答案：A（make 与 GCC 编译器一样可以对单个源文件进行编译）</strong></p>
 <p>解析：make 是工程管理器，依据 Makefile 的规则调用编译器完成自动化编译；单独编译一个源文件应使用 gcc。</p>
@@ -2188,19 +2261,51 @@ fi</div>
 <p>解析：./configure 依据 Makefile.in 结合系统检测结果生成最终 Makefile；autoconf 生成 configure；automake 生成 Makefile.in。</p>
 <h3>二、综合题与简答题</h3>
 <p><strong>11. 简要说明 Makefile 文件的作用及编写规则，并根据模块关系图建立 Makefile 文件，通过该 Makefile 文件可以编译可执行文件 ABC，并能实现删除目标文件、安装及卸载功能。</strong></p>
+<div class="q-diagram"><div class="q-diagram-cap">模块依赖关系图（原卷第 4 页）</div><svg viewBox="0 0 640 245" role="img" aria-label="ABC 与 a.o、b.o、c.o 及源文件依赖关系图">
+  <defs><marker id="depArrow2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"/></marker></defs>
+  <g stroke="currentColor" stroke-width="1.6" fill="none">
+    <line x1="275" y1="36" x2="115" y2="90" marker-end="url(#depArrow2)"/>
+    <line x1="320" y1="44" x2="320" y2="90" marker-end="url(#depArrow2)"/>
+    <line x1="365" y1="36" x2="525" y2="90" marker-end="url(#depArrow2)"/>
+    <line x1="95" y1="130" x2="58" y2="188" marker-end="url(#depArrow2)"/>
+    <line x1="125" y1="130" x2="178" y2="188" marker-end="url(#depArrow2)"/>
+    <line x1="290" y1="130" x2="210" y2="188" marker-end="url(#depArrow2)"/>
+    <line x1="320" y1="130" x2="320" y2="188" marker-end="url(#depArrow2)"/>
+    <line x1="350" y1="130" x2="430" y2="188" marker-end="url(#depArrow2)"/>
+    <line x1="510" y1="130" x2="462" y2="188" marker-end="url(#depArrow2)"/>
+    <line x1="540" y1="130" x2="582" y2="188" marker-end="url(#depArrow2)"/>
+  </g>
+  <g>
+    <rect x="268" y="10" width="104" height="34" rx="8" class="node-root"/><text x="320" y="32" text-anchor="middle" class="node-root-t">ABC</text>
+    <rect x="64" y="94" width="92" height="34" rx="7" class="node-mid"/><text x="110" y="116" text-anchor="middle">a.o</text>
+    <rect x="274" y="94" width="92" height="34" rx="7" class="node-mid"/><text x="320" y="116" text-anchor="middle">b.o</text>
+    <rect x="484" y="94" width="92" height="34" rx="7" class="node-mid"/><text x="530" y="116" text-anchor="middle">c.o</text>
+    <rect x="18" y="192" width="76" height="32" rx="6" class="node-leaf"/><text x="56" y="213" text-anchor="middle">a.c</text>
+    <rect x="148" y="192" width="76" height="32" rx="6" class="node-leaf"/><text x="186" y="213" text-anchor="middle">a.h</text>
+    <rect x="282" y="192" width="76" height="32" rx="6" class="node-leaf"/><text x="320" y="213" text-anchor="middle">b.c</text>
+    <rect x="414" y="192" width="76" height="32" rx="6" class="node-leaf"/><text x="452" y="213" text-anchor="middle">b.h</text>
+    <rect x="546" y="192" width="76" height="32" rx="6" class="node-leaf"/><text x="584" y="213" text-anchor="middle">c.c</text>
+  </g>
+</svg></div>
 <p>答：<strong>作用</strong>——Makefile 是 make 工具自动完成编译工作的依据。它定义了源文件之间的依赖关系，说明了如何编译各个源文件并连接生成可执行文件。当某个源文件被修改时，make 只重新编译依赖于它的文件，从而大大提高编译效率。</p>
 <p><strong>编写规则</strong>——每条规则包括<strong>目标、条件（依赖文件）和命令</strong>三要素，命令必须以 <strong>Tab</strong> 开头。还可使用变量（CC、CFLAGS）、自动变量（$@、$^、$&lt;）、伪目标、模式规则和隐式规则。</p>
 <pre>CC = gcc
-CFLAGS = -Wall -O -g
-OBJS = main.o add.o dec.o mul.o div.o
+CFLAGS = -Wall -O2 -g
+OBJS = a.o b.o c.o
 TARGET = ABC
 
 all: $(TARGET)
 
-$(TARGET): $(OBJS)
+ABC: $(OBJS)
 	$(CC) $^ -o $@
 
-%.o: %.c
+a.o: a.c a.h
+	$(CC) $(CFLAGS) -c $&lt; -o $@
+
+b.o: b.c a.h b.h
+	$(CC) $(CFLAGS) -c $&lt; -o $@
+
+c.o: c.c b.h
 	$(CC) $(CFLAGS) -c $&lt; -o $@
 
 clean:
@@ -2224,9 +2329,15 @@ uninstall:
 <p><strong>15.</strong> 下列赋值语句中错误的是______。</p>
 <p><strong>答案：A（x, y = 10）</strong></p>
 <p>解析：x, y = 10 只有一个值却要解包给两个变量，会报 ValueError。x, y = 1, 2 与 [x, y] = 'ab' 都是合法的序列解包（'ab' 拆成 'a' 和 'b'）。</p>
-<p><strong>16.</strong> （题目选项不完整）执行下列语句后的输出结果为（ ）。</p>
-<p><strong>答案：B（10）</strong></p>
-<p>解析：该题对应的是一道基础算术/表达式求值题，按运算优先级计算即可。请结合原题图核对具体表达式。</p>
+<p><strong>16.</strong> 执行下面的语句后，输出结果为______。（原卷第 5 页）</p>
+<pre>x = 1
+y = 2
+while y &lt;= 5:
+    x = x * y
+    y = y + 2
+print(x)</pre>
+<p><strong>答案：C（8）</strong></p>
+<p>解析：第 1 次循环 <code>y=2 ≤ 5</code>，<code>x=1×2=2</code>、<code>y=4</code>；第 2 次循环 <code>y=4 ≤ 5</code>，<code>x=2×4=8</code>、<code>y=6</code>；此后 <code>y ≤ 5</code> 不成立退出循环，最终打印 <code>8</code>。</p>
 <p><strong>17.</strong> Python 用于定义代码块的符号______。</p>
 <p><strong>答案：B（空格，即缩进）</strong></p>
 <p>解析：Python 用<strong>缩进</strong>定义代码块，不使用花括号 {}。# 是注释，反斜杠是续行符。</p>
@@ -2234,8 +2345,8 @@ uninstall:
 <p><strong>答案：B（列表）</strong></p>
 <p>解析：列表是可变序列；字符串和元组是不可变序列；集合不是序列。</p>
 <p><strong>19.</strong> 下列选项中可作为变量名的是______。</p>
-<p><strong>答案：C（False 之外的合法标识符，按标准答案为 my_name 类）</strong></p>
-<p>解析：变量名不能以数字开头（如 2_ab），不能使用关键字（True、False、None、with、for、if 等都是关键字）。四个选项中最可能作为变量名的是不违反上述规则的标识符。注意 False 是关键字，with 是关键字，2_ab 以数字开头。</p>
+<p><strong>答案：A（true）</strong></p>
+<p>解析：Python 严格区分大小写：<code>False</code>、<code>True</code>、<code>with</code> 是保留关键字，<code>2_ab</code> 以数字开头不合法；全小写的 <code>true</code> 不是关键字，语法上可以作为变量名。</p>
 <p><strong>20. 列表</strong></p>
 <p>答：列表是由一系列按特定顺序排列的元素组成的有序集合，是 Python 内置的可变序列类型，用方括号 [] 表示，元素之间用逗号分隔，元素可为任意类型。索引从 0 开始，-1 表示最后一个元素。列表是动态的，可用 append() 末尾添加、insert() 指定位置插入、del/pop()/remove() 删除、通过索引赋值修改；可用 sort() 永久排序、sorted() 临时排序、reverse() 反转、len() 取长度；可用 for 遍历、用切片取部分元素或复制列表。</p>
 <p><strong>21. 字典</strong></p>
@@ -2244,13 +2355,13 @@ uninstall:
 <p><strong>22. 摄氏温度和华氏温度的转换公式为 C=(F-32)/1.8。输入一个华氏温度（F），将其转换为摄氏温度（C）并输出。</strong></p>
 <pre>F = float(input("请输入华氏温度："))
 C = (F - 32) / 1.8
-print("摄氏温度为：%.2f" % C)</pre>
-<p>运行示例：</p>
-<pre>请输入华氏温度：100
-摄氏温度为：37.78</pre>
-<p>说明：input() 返回字符串，必须用 float() 转换；%.2f 保留两位小数，也可用 f"摄氏温度为：{C:.2f}"；反向转换公式为 F = C * 1.8 + 32。</p>
+print("摄氏温度(C)为：%.2f" % C)</pre>
+<p>运行示例（原卷第 6 页输入 <code>96</code>，按公式精确输出 <code>35.56</code>；原卷截图显示 <code>76</code> 系印刷笔误）：</p>
+<pre>请输入华氏温度：96
+摄氏温度(C)为：35.56</pre>
+<p>说明：input() 返回字符串，必须用 float() 转换；%.2f 保留两位小数，也可用 f"摄氏温度(C)为：{C:.2f}"；反向转换公式为 F = C * 1.8 + 32。</p>
 <p><strong>23. 定义一个名为 max 的函数，从键盘输入 3 个整数，输出其中的最大值。</strong></p>
-<pre>def max_num(a, b, c):
+<pre>def max(a, b, c):
     m = a
     if b &gt; m:
         m = b
@@ -2258,17 +2369,18 @@ print("摄氏温度为：%.2f" % C)</pre>
         m = c
     return m
 
-x = int(input("请输入第1个整数："))
-y = int(input("请输入第2个整数："))
-z = int(input("请输入第3个整数："))
-print("最大值为：", max_num(x, y, z))</pre>
-<p>说明：函数名可自定义以避免覆盖内置 max()；也可直接 max(x, y, z)。</p>
-<p><strong>24. 将表格中的数据按成绩从高到低进行排序输出排序结果。（提示：将每个学生的成绩作为一个字典对象存入列表，用列表 sort() 方法完成自定义排序）</strong></p>
+x = int(input("请输入第1个数："))
+y = int(input("请输入第2个数："))
+z = int(input("请输入第3个数："))
+print("其中，最大值为：", max(x, y, z))</pre>
+<p>运行示例（输入 4、8、6 → 输出：<code>其中，最大值为： 8</code>）。说明：题干指定函数名为 <code>max</code>，按题设实现即可；实际开发中建议避开与内置 <code>max()</code> 重名。</p>
+<p><strong>24. 将表格中的数据（Zhang San 78、Li Si 82、Wang Wu 86、Liu Liu 65、Yang Qi 90）按成绩从高到低进行排序输出排序结果。（提示：将每个学生的成绩作为一个字典对象存入列表，用列表 sort() 方法完成自定义排序）</strong></p>
 <pre>students = [
-    {'name': '张三', 'score': 85},
-    {'name': '李四', 'score': 92},
-    {'name': '王五', 'score': 78},
-    {'name': '赵六', 'score': 95},
+    {'name': 'Zhang San', 'score': 78},
+    {'name': 'Li Si',     'score': 82},
+    {'name': 'Wang Wu',   'score': 86},
+    {'name': 'Liu Liu',   'score': 65},
+    {'name': 'Yang Qi',   'score': 90},
 ]
 
 def get_score(stu):
@@ -2277,9 +2389,9 @@ def get_score(stu):
 students.sort(key=get_score, reverse=True)
 # 或 students.sort(key=lambda s: s['score'], reverse=True)
 
-print("姓名\t成绩")
-for stu in students:
-    print("{}\t{}".format(stu['name'], stu['score']))</pre>
+print("{:&lt;6}{:&lt;12}{}".format("排名", "姓名", "成绩"))
+for rank, stu in enumerate(students, 1):
+    print("{:&lt;6}{:&lt;12}{}".format(rank, stu['name'], stu['score']))</pre>
 <p>说明：sort(key=函数, reverse=True) 中 key 指定排序依据，reverse=True 表示降序；若需保留原列表，可用 sorted()。</p>
 </div><div class="doc-end">Linux 操作系统 · 期末复习精讲 ｜ 网页阅读版 ｜ <a href="linux-review-notes.pdf" download>下载 PDF</a> ｜ <a href="index.html">返回刷题站</a></div></main></div>
 <div class="mobile-mask" id="mobileMask"></div>

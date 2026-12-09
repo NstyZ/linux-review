@@ -2469,12 +2469,16 @@ var Lab = {};
 
   B['test'] = function (args) {
     if (!args.length) return 1;
-    return this.testExpr(args) ? 0 : 1;
+    var ok = this.testExpr(args);
+    if (ok && args.indexOf('-r') >= 0 && this.sys) this.sys.__testedReadable = true;
+    return ok ? 0 : 1;
   };
   B['['] = function (args) {
     if (args.length && args[args.length - 1] === ']') args = args.slice(0, -1);
     if (!args.length) return 1;
-    return this.testExpr(args) ? 0 : 1;
+    var ok = this.testExpr(args);
+    if (ok && args.indexOf('-r') >= 0 && this.sys) this.sys.__testedReadable = true;
+    return ok ? 0 : 1;
   };
   B['let'] = function (args) { return this.arith(args.join(' ')) ? 0 : 1; };
 
@@ -5063,6 +5067,7 @@ var Lab = {};
     [
       '/home/ubuntu/Desktop',
       '/home/ubuntu/Documents',
+      '/home/ubuntu/Documents/abc',
       '/home/ubuntu/Downloads',
       '/home/ubuntu/Music',
       '/home/ubuntu/Pictures',
@@ -5194,6 +5199,11 @@ var Lab = {};
     F('/home/ubuntu/Documents/add.c', 'int add(int a, int b)\n{\n    return a + b;\n}\n', 0o644, 1000, 1000);
     F('/home/ubuntu/Documents/add.h', '#ifndef ADD_H\n#define ADD_H\nint add(int a, int b);\n#endif\n', 0o644, 1000, 1000);
     F('/home/ubuntu/Documents/hello.py', 'print("Hello, Ubuntu 22.04!")\n', 0o644, 1000, 1000);
+    F('/home/ubuntu/Documents/abc/a.h', '#ifndef A_H\n#define A_H\nint calc_a(int x);\n#endif\n', 0o644, 1000, 1000);
+    F('/home/ubuntu/Documents/abc/b.h', '#ifndef B_H\n#define B_H\nint calc_b(int x);\nint calc_c(int x);\n#endif\n', 0o644, 1000, 1000);
+    F('/home/ubuntu/Documents/abc/a.c', '#include <stdio.h>\n#include "a.h"\nint calc_a(int x)\n{\n    return x + 10;\n}\n', 0o644, 1000, 1000);
+    F('/home/ubuntu/Documents/abc/b.c', '#include "a.h"\n#include "b.h"\nint calc_b(int x)\n{\n    return calc_a(x) * 2;\n}\n', 0o644, 1000, 1000);
+    F('/home/ubuntu/Documents/abc/c.c', '#include <stdio.h>\n#include "b.h"\nint calc_c(int x)\n{\n    return calc_b(x) + 1;\n}\nint main(void)\n{\n    printf("ABC result = %d\\n", calc_c(5));\n    return 0;\n}\n', 0o644, 1000, 1000);
     F('/home/ubuntu/Documents/greet.sh', '#!/bin/bash\necho "Hello from bash!"\n', 0o755, 1000, 1000);
     F('/home/ubuntu/Downloads/.keep', '');
     F('/home/ubuntu/work/README.md', '# 练习目录\n\n这里可以放脚本、源码和 Makefile。\n', 0o644, 1000, 1000);
@@ -5319,6 +5329,15 @@ var Lab = {};
       var sm = /^"((?:[^"\\]|\\.)*)"$/.exec(e);
       if (sm) return sm[1].replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
       if (/^'.'$/.test(e)) return e[1];
+      // 内嵌用户函数调用展开：如 calc_b(x) + 1
+      var pre = e, guardC = 0;
+      while (guardC++ < 20) {
+        var fm1 = /\b([A-Za-z_]\w*)\s*\(([^()]*)\)/.exec(pre);
+        if (!fm1 || !funcs[fm1[1]]) break;
+        var rv1 = callFunc(fm1[1], splitArgs(fm1[2]), env);
+        pre = pre.slice(0, fm1.index) + JSON.stringify(rv1) + pre.slice(fm1.index + fm1[0].length);
+      }
+      e = pre;
       // 数值 / 变量 / 运算
       var js = e.replace(/\b([A-Za-z_]\w*)\b/g, function (m) {
         if (env && env[m] !== undefined) return JSON.stringify(env[m]);
@@ -5561,6 +5580,18 @@ var Lab = {};
     var autoVars = { target: '', deps: '', first: '' };
     var built = {};
     var cur = null;
+    function expandVarsOnly(s) {
+      var out2 = String(s), guard = 0;
+      while (out2.indexOf("$(") >= 0 && guard++ < 20) {
+        var before = out2;
+        for (var vn in vars) {
+          if (!Object.prototype.hasOwnProperty.call(vars, vn)) continue;
+          out2 = out2.split("$(" + vn + ")").join(vars[vn]);
+        }
+        if (out2 === before) break;
+      }
+      return out2;
+    }
     for (var k = 0; k < lines.length; k++) {
       var ln = lines[k];
       if (/^\s*#/.test(ln) || !ln.trim()) { cur = null; continue; }
@@ -5569,7 +5600,7 @@ var Lab = {};
       if (vm) { vars[vm[1]] = vm[2].trim(); cur = null; continue; }
       var rm = /^([^\t:=#]+):\s*(.*)$/.exec(ln);
       if (rm) {
-        cur = rm[1].trim();
+        cur = expandVarsOnly(rm[1].trim());
         rules[cur] = { deps: rm[2].trim().split(/\s+/).filter(Boolean), cmds: [] };
       }
     }
@@ -5580,22 +5611,9 @@ var Lab = {};
       out2 = out2.split("$^").join(autoVars.deps);
       out2 = out2.split("$<").join(autoVars.first);
       // 2) 再展开 $(VAR)（循环处理嵌套，自动变量值里可能含 $(VAR)）
-      var guard = 0;
-      while (out2.indexOf("$(") >= 0 && guard++ < 20) {
-        var before = out2;
-        for (var vn in vars) {
-          if (!Object.prototype.hasOwnProperty.call(vars, vn)) continue;
-          out2 = out2.split("$(" + vn + ")").join(vars[vn]);
-        }
-        if (out2 === before) break;
-      }
+      out2 = expandVarsOnly(out2);
       // 3) 未定义的 $(VAR) 整体置空
-      var g2 = 0;
-      while (out2.indexOf("$(") >= 0 && g2++ < 20) {
-        var b2 = out2;
-        out2 = out2.replace("$" + "\\(([A-Za-z_][A-Za-z0-9_]*)\\)", "");
-        if (out2 === b2) break;
-      }
+      out2 = out2.replace(/\$\(([A-Za-z_][A-Za-z0-9_]*)\)/g, "");
       return out2;
     }
     function build(t, depth) {
@@ -5604,7 +5622,10 @@ var Lab = {};
       if (!r) return fsx.exists(sys, t);
       // 伪目标总是重建
       var isPhony = (rules['.PHONY'] && rules['.PHONY'].deps.indexOf(t) >= 0) || !/\./.test(t);
-      var depNames = r.deps.map(function (x) { return expand(x); }).filter(Boolean);
+      var depNames = [];
+      r.deps.forEach(function (x) {
+        expandVarsOnly(x).split(/\s+/).forEach(function (p) { if (p) depNames.push(p); });
+      });
       // 依赖先构建
       for (var d = 0; d < depNames.length; d++) {
         if (rules[depNames[d]]) build(depNames[d], depth + 1);

@@ -105,21 +105,21 @@
     },
     eqRan: function (sys) { return !!sys.__eqRan; },
 
-    /* ---- 卷三第 26 题：test 运算符 ---- */
+    /* ---- 卷三第 23 题：test 运算符 ---- */
     testReadable: function (sys) {
-      try { return fsx.canR(sys, fsx.stat(sys, '/home/ubuntu/work/perm.txt').node); } catch (e) { return false; }
+      return !!sys.__testedReadable;
     },
 
     /* ---- 卷四第 11 题：Makefile ---- */
     makefileCreated: function (sys) {
-      var cands = ['Makefile', '/home/ubuntu/Documents/Makefile', 'makefile'];
+      var cands = ['Makefile', '/home/ubuntu/Documents/abc/Makefile', '/home/ubuntu/Documents/Makefile', 'makefile'];
       for (var i = 0; i < cands.length; i++) {
-        try { var s = fsx.readFile(sys, cands[i]); if (/\$\(TARGET\)|\$\(CC\)|:/.test(s) && /\t/.test(s)) return true; } catch (e) { }
+        try { var s = fsx.readFile(sys, cands[i]); if (/ABC|\$\(TARGET\)|\$\(CC\)/.test(s) && /a\.o/.test(s) && /\t/.test(s)) return true; } catch (e) { }
       }
       return false;
     },
     makeBuilt: function (sys) {
-      var cands = ['ABC', '/home/ubuntu/Documents/ABC', 'main', '/home/ubuntu/Documents/main'];
+      var cands = ['ABC', '/home/ubuntu/Documents/abc/ABC', '/home/ubuntu/Documents/ABC'];
       for (var i = 0; i < cands.length; i++) {
         try { var s = fsx.readFile(sys, cands[i]); if (s.indexOf('#ELF#') === 0) return true; } catch (e) { }
       }
@@ -135,23 +135,23 @@
 
     /* ---- 卷四第 22-24 题：Python ---- */
     pyTemp: function (sys) {
-      var cands = ['temp.py', '/home/ubuntu/Documents/temp.py', '/home/ubuntu/temp.py'];
+      var cands = ['temp.py', '/home/ubuntu/Documents/temp.py', '/home/ubuntu/Documents/abc/temp.py', '/home/ubuntu/temp.py'];
       for (var i = 0; i < cands.length; i++) {
-        try { var s = fsx.readFile(sys, cands[i]); if (/1\.8|32/.test(s) && /input/.test(s)) return true; } catch (e) { }
+        try { var s = fsx.readFile(sys, cands[i]); if (/1\.8/.test(s) && /32/.test(s) && /input/.test(s)) return true; } catch (e) { }
       }
       return false;
     },
     pyMax: function (sys) {
-      var cands = ['max.py', '/home/ubuntu/Documents/max.py', '/home/ubuntu/max.py'];
+      var cands = ['max.py', '/home/ubuntu/Documents/max.py', '/home/ubuntu/Documents/abc/max.py', '/home/ubuntu/max.py'];
       for (var i = 0; i < cands.length; i++) {
-        try { var s = fsx.readFile(sys, cands[i]); if (/def/.test(s) && /input/.test(s)) return true; } catch (e) { }
+        try { var s = fsx.readFile(sys, cands[i]); if (/def\s+max\b/.test(s) && /input/.test(s)) return true; } catch (e) { }
       }
       return false;
     },
     pySort: function (sys) {
-      var cands = ['sort.py', '/home/ubuntu/Documents/sort.py', '/home/ubuntu/sort.py'];
+      var cands = ['sort.py', '/home/ubuntu/Documents/sort.py', '/home/ubuntu/Documents/abc/sort.py', '/home/ubuntu/sort.py'];
       for (var i = 0; i < cands.length; i++) {
-        try { var s = fsx.readFile(sys, cands[i]); if (/sort/.test(s) && /score|成绩/.test(s)) return true; } catch (e) { }
+        try { var s = fsx.readFile(sys, cands[i]); if (/sort/.test(s) && /Zhang San/.test(s) && /score/.test(s)) return true; } catch (e) { }
       }
       return false;
     }
@@ -182,8 +182,8 @@
       id: 'p2', label: '卷二 · 磁盘', title: '综合习题（二）· 磁盘分区与挂载',
       tasks: [
         { id: 'p2-25a', src: '卷二 25 题', name: '给 /dev/sdb 建分区',
-          desc: '用 fdisk 在新硬盘 /dev/sdb 上建一个主分区。依次输入 n → p → 1 → 回车 → +500M → w。',
-          cmd: 'sudo fdisk /dev/sdb', check: 'sdbPartition' },
+          desc: '用 fdisk 在新硬盘 /dev/sdb 上建主分区 1（+500M 并 w 保存）；也可用 echo/printf 管道自动输入。',
+          cmd: 'printf "n\\np\\n1\\n\\n+500M\\nw\\n" | sudo fdisk /dev/sdb', check: 'sdbPartition' },
         { id: 'p2-25b', src: '卷二 25 题', name: '格式化为 ext4',
           desc: '用 mkfs 把 /dev/sdb1 格式化成 ext4 文件系统。',
           cmd: 'sudo mkfs -t ext4 /dev/sdb1', check: 'sdbFormatted' },
@@ -207,23 +207,23 @@
     {
       id: 'p3', label: '卷三 · Shell', title: '综合习题（三）· Shell 编程',
       tasks: [
-        { id: 'p3-24a', src: '卷三 24 题', name: '不用编辑器建脚本',
+        { id: 'p3-24a', src: '卷三 25 题', name: '不用编辑器建脚本',
           desc: '用 echo 重定向创建 goodnight 脚本，内容为输出 goodnight!。',
           cmd: 'echo "#!/bin/bash" > goodnight && echo \'echo "goodnight!"\' >> goodnight', check: 'scriptCreated' },
-        { id: 'p3-24b', src: '卷三 24 题', name: '加执行权限并运行',
+        { id: 'p3-24b', src: '卷三 25 题', name: '加执行权限并运行',
           desc: 'chmod +x 后用 ./goodnight 执行，应输出 goodnight!。',
           cmd: 'chmod +x goodnight && ./goodnight', check: 'scriptExecutable' },
-        { id: 'p3-24c', src: '卷三 24 题', name: '压缩成 tar.gz',
+        { id: 'p3-24c', src: '卷三 25 题', name: '压缩成 tar.gz',
           desc: '用 tar -zcvf 把脚本打包成 myshell.tar.gz，再用 tar -ztvf 查看内容。',
-          cmd: 'tar -zcvf myshell.tar.gz goodnight', check: 'scriptTarred' },
-        { id: 'p3-25a', src: '卷三 25 题', name: '写字符串比较脚本',
+          cmd: 'tar -zcvf myshell.tar.gz goodnight && tar -ztvf myshell.tar.gz', check: 'scriptTarred' },
+        { id: 'p3-25a', src: '卷三 26 题', name: '写字符串比较脚本',
           desc: '用 read 读入两个字符串，相等输出 EQ，否则输出 UNEQ。用 heredoc 写文件最省事。',
           cmd: "cat > eqtest.sh <<'EOF'\n#!/bin/bash\nread s1\nread s2\nif [ \"$s1\" = \"$s2\" ]; then echo EQ; else echo UNEQ; fi\nEOF", check: 'eqScript' },
-        { id: 'p3-25b', src: '卷三 25 题', name: '运行并验证两种情况',
+        { id: 'p3-25b', src: '卷三 26 题', name: '运行并验证两种情况',
           desc: '用管道喂两行相同/不同的字符串，确认输出 EQ 与 UNEQ。',
-          cmd: 'chmod +x eqtest.sh && echo -e "abc\\nabc" | ./eqtest.sh', check: 'eqRan' },
-        { id: 'p3-26a', src: '卷三 26 题', name: '用 test 判断文件可读',
-          desc: '用 [ -r 文件 ] 判断 perm.txt 是否可读，配合 && 输出结果。',
+          cmd: 'chmod +x eqtest.sh && echo -e "abc\\nabc" | ./eqtest.sh && echo -e "abc\\nedf" | ./eqtest.sh', check: 'eqRan' },
+        { id: 'p3-23a', src: '卷三 23 题', name: '用 test 判断文件可读',
+          desc: '先确保 ~/work/perm.txt 存在，再用 [ -r 文件 ] 判断是否可读，配合 && 输出结果。',
           cmd: '[ -r ~/work/perm.txt ] && echo 可读', check: 'testReadable' }
       ]
     },
@@ -233,21 +233,21 @@
         { id: 'p4-03a', src: '卷四 3 题', name: 'GCC 编译并运行',
           desc: '把 ~/Documents/test.c 编译成 test 并运行，应输出 Hello, Ubuntu 22.04!。',
           cmd: 'cd ~/Documents && gcc test.c -o test && ./test', check: 'gccCompiled' },
-        { id: 'p4-11a', src: '卷四 11 题', name: '写 Makefile',
-          desc: '写一个 Makefile：定义 CC、TARGET、Objects 变量，规则命令必须以 Tab 开头。',
-          cmd: "cat > Makefile <<'EOF'\nCC = gcc\nCFLAGS = -Wall\nTARGET = ABC\nObjects = main.o add.o\n\n$(TARGET): $(Objects)\n\t$(CC) $(CFLAGS) -o $@ $^\n\nmain.o: main.c add.h\n\t$(CC) $(CFLAGS) -c main.c\n\nadd.o: add.c add.h\n\t$(CC) $(CFLAGS) -c add.c\n\nclean:\n\trm -f $(Objects) $(TARGET)\n\n.PHONY: clean\nEOF", check: 'makefileCreated' },
+        { id: 'p4-11a', src: '卷四 11 题', name: '按关系图写 Makefile',
+          desc: '在 ~/Documents/abc（预置 a.c/a.h/b.c/b.h/c.c）写出符合原卷第 11 题模块关系图的 Makefile，含 clean/install/uninstall。',
+          cmd: "cd ~/Documents/abc && cat > Makefile <<'EOF'\nCC = gcc\nCFLAGS = -Wall\nTARGET = ABC\nOBJS = a.o b.o c.o\n\n$(TARGET): $(OBJS)\n\t$(CC) $^ -o $@\n\na.o: a.c a.h\n\t$(CC) $(CFLAGS) -c $< -o $@\n\nb.o: b.c a.h b.h\n\t$(CC) $(CFLAGS) -c $< -o $@\n\nc.o: c.c b.h\n\t$(CC) $(CFLAGS) -c $< -o $@\n\nclean:\n\trm -f $(OBJS) $(TARGET)\n\ninstall: $(TARGET)\n\tcp $(TARGET) /usr/local/bin/\n\nuninstall:\n\trm -f /usr/local/bin/$(TARGET)\n\n.PHONY: clean install uninstall\nEOF", check: 'makefileCreated' },
         { id: 'p4-11b', src: '卷四 11 题', name: 'make 构建并运行',
-          desc: '执行 make 生成可执行文件 ABC，运行它应输出 7（add(3,4)）。',
-          cmd: 'make && ./ABC', check: 'makeBuilt' },
+          desc: '执行 make 生成可执行文件 ABC，运行它应输出 ABC result = 31。',
+          cmd: 'cd ~/Documents/abc && make && ./ABC', check: 'makeBuilt' },
         { id: 'p4-22a', src: '卷四 22 题', name: 'Python 温度转换',
-          desc: '写 temp.py：读入华氏温度，按 C=(F-32)/1.8 转成摄氏并保留两位小数输出。',
-          cmd: "cat > temp.py <<'EOF'\nF = float(input('请输入华氏温度：'))\nC = (F - 32) / 1.8\nprint('摄氏温度为：%.2f' % C)\nEOF", check: 'pyTemp' },
+          desc: '写 temp.py：读入华氏温度，按 C=(F-32)/1.8 转成摄氏并保留两位小数输出（测试输入 96 → 35.56）。',
+          cmd: "cat > ~/Documents/temp.py <<'EOF'\nF = float(input('请输入华氏温度：'))\nC = (F - 32) / 1.8\nprint('摄氏温度(C)为：%.2f' % C)\nEOF\necho 96 | python3 ~/Documents/temp.py", check: 'pyTemp' },
         { id: 'p4-23a', src: '卷四 23 题', name: 'Python 求三个数最大值',
-          desc: '写 max.py：定义函数，用 input 读三个整数，输出最大值。',
-          cmd: "cat > max.py <<'EOF'\ndef max_num(a, b, c):\n    m = a\n    if b > m: m = b\n    if c > m: m = c\n    return m\n\nx = int(input('请输入第1个整数：'))\ny = int(input('请输入第2个整数：'))\nz = int(input('请输入第3个整数：'))\nprint('最大值为：', max_num(x, y, z))\nEOF", check: 'pyMax' },
+          desc: '写 max.py：按原卷要求定义 max 函数，读入 3 个整数输出最大值（测试 4/8/6 → 8）。',
+          cmd: "cat > ~/Documents/max.py <<'EOF'\ndef max(a, b, c):\n    m = a\n    if b > m:\n        m = b\n    if c > m:\n        m = c\n    return m\n\nx = int(input('请输入第1个数：'))\ny = int(input('请输入第2个数：'))\nz = int(input('请输入第3个数：'))\nprint('其中，最大值为：', max(x, y, z))\nEOF\nprintf '4\\n8\\n6\\n' | python3 ~/Documents/max.py", check: 'pyMax' },
         { id: 'p4-24a', src: '卷四 24 题', name: 'Python 按成绩降序排序',
-          desc: '写 sort.py：把学生成绩存成字典列表，用 sort(key=..., reverse=True) 降序输出。',
-          cmd: "cat > sort.py <<'EOF'\nstudents = [\n    {'name': '张三', 'score': 85},\n    {'name': '李四', 'score': 92},\n    {'name': '王五', 'score': 78},\n    {'name': '赵六', 'score': 95},\n]\ndef get_score(stu):\n    return stu['score']\nstudents.sort(key=get_score, reverse=True)\nfor stu in students:\n    print(stu['name'], stu['score'])\nEOF", check: 'pySort' }
+          desc: '写 sort.py：按原卷表格（Zhang San/Li Si/Wang Wu/Liu Liu/Yang Qi）存为字典列表并用 sort 降序输出。',
+          cmd: "cat > ~/Documents/sort.py <<'EOF'\nstudents = [\n    {'name': 'Zhang San', 'score': 78},\n    {'name': 'Li Si', 'score': 82},\n    {'name': 'Wang Wu', 'score': 86},\n    {'name': 'Liu Liu', 'score': 65},\n    {'name': 'Yang Qi', 'score': 90},\n]\ndef get_score(stu):\n    return stu['score']\nstudents.sort(key=get_score, reverse=True)\nprint('排名\\t姓名\\t\\t成绩')\nrank = 1\nfor stu in students:\n    print(rank, stu['name'], stu['score'])\n    rank = rank + 1\nEOF\npython3 ~/Documents/sort.py", check: 'pySort' }
       ]
     }
   ];

@@ -121,9 +121,9 @@ a:hover{text-decoration:underline}
 .task-name{font-size:13px;font-weight:700;line-height:1.45;flex:1}
 .task-src{font-size:10.5px;color:var(--muted);letter-spacing:.06em;margin-top:2px}
 .task-desc{font-size:12px;color:var(--muted);margin:7px 0 0;line-height:1.65}
-.task-cmd{margin-top:8px;display:flex;align-items:center;gap:6px;background:var(--term-bg);border-radius:8px;padding:6px 9px;font-family:"Cascadia Mono",Consolas,monospace;font-size:11.5px;color:#c6d6ea;overflow-x:auto}
-.task-cmd code{flex:1;white-space:pre}
-.task-cmd button{flex:none;border:1px solid #2a3d57;background:#17253a;color:#9fb3c8;border-radius:6px;padding:2px 7px;font-size:10.5px;cursor:pointer;font-family:inherit}
+.task-cmd{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;background:var(--term-bg);border-radius:8px;padding:7px 9px;font-family:"Cascadia Mono",Consolas,monospace;font-size:11.5px;color:#c6d6ea}
+.task-cmd code{flex:1 1 210px;min-width:0;white-space:pre-wrap;word-break:break-word;max-height:118px;overflow:auto;line-height:1.5}
+.task-cmd button{flex:none;border:1px solid #2a3d57;background:#17253a;color:#9fb3c8;border-radius:6px;padding:3px 8px;font-size:10.5px;cursor:pointer;font-family:inherit}
 .task-cmd button:hover{color:#fff;border-color:var(--term-cyan)}
 .task-foot{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:8px;flex:none;background:var(--panel-2)}
 

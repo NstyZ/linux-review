@@ -286,13 +286,12 @@
       var t = allTasks().filter(function (x) { return x.t.id === id; })[0];
       if (!t) return;
       if (b.getAttribute('data-act') === 'fill') {
-        inputEl.value = t.t.cmd.replace(/\\n/g, '\n');
-        // 多行命令：逐行执行
-        if (inputEl.value.indexOf('\n') >= 0) {
-          var lines = inputEl.value.split('\n');
-          inputEl.value = '';
-          lines.forEach(function (ln) { if (ln.trim()) exec(ln); });
+        var rawCmd = t.t.cmd;
+        // 多行命令（如 heredoc 写脚本/Makefile/Python）：必须整段交给 shell 执行，避免 <input> 剥离换行及误转义 \n
+        if (rawCmd.indexOf('\n') >= 0) {
+          exec(rawCmd);
         } else {
+          inputEl.value = rawCmd;
           inputEl.focus();
           toast('已填入，按 Enter 执行');
         }
@@ -378,9 +377,15 @@
     writeLine('');
   }
 
+  function applyHashGroup() {
+    var h = (location.hash || '').replace(/^#/, '');
+    if (h && TASKS.groups.some(function (g) { return g.id === h; })) state.group = h;
+  }
+
   function init() {
     inited = true;
     loadState();
+    applyHashGroup();
     boot();
     inputRow = document.createElement('div');
     inputRow.className = 'term-input-row';
