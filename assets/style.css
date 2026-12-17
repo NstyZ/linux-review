@@ -397,3 +397,19 @@ html[data-theme="dark"] .q-table th{background:#19324d}
   .q-table-grid{grid-template-columns:1fr}
   .fill-row{flex-wrap:wrap}
 }
+
+/* ---------- 雨课堂原题：题干媒体/选项/答案解析中的图片与富文本 ---------- */
+.badge.yt{background:color-mix(in srgb,var(--green) 14%,var(--panel));color:var(--green)}
+.badge.extra{background:var(--bg-2);color:var(--muted)}
+.q-media img,.answer-content img{max-width:100%;height:auto;display:block;margin:8px 0;border-radius:8px;border:1px solid var(--line);background:#fff}
+.q-media p{margin:0}
+.answer-content img{display:inline-block;vertical-align:middle}
+.option .opt-text{flex:1;min-width:0;line-height:1.65}
+.option .opt-text p{margin:0;display:inline}
+.option .opt-text div{display:inline}
+.option .opt-text img{display:block;max-width:100%;max-height:170px;width:auto;margin:4px 0;border-radius:6px;border:1px solid var(--line);background:#fff}
+.answer-content ol,.answer-content ul{padding-left:22px;margin:6px 0 9px}
+.answer-content li{margin:3px 0}
+.answer-content span{font-size:inherit!important;line-height:inherit!important;font-family:inherit!important;color:inherit!important}
+.answer-content pre code{background:transparent!important;color:inherit!important;padding:0!important}
+.answer-content p{min-height:1px}

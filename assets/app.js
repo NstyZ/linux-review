@@ -252,7 +252,8 @@ function renderHome(){
     +'<div class="hero-stat"><b>'+DATA.meta.total+'</b><span>总题量</span></div>'
     +'<div class="hero-stat"><b>'+DATA.chapters.length+'</b><span>章覆盖</span></div>'
     +'<div class="hero-stat"><b>'+DATA.meta.objectiveTotal+'</b><span>客观题</span></div>'
-    +'<div class="hero-stat"><b>'+DATA.papers.length+'</b><span>真题卷</span></div>'
+    +'<div class="hero-stat"><b>'+DATA.meta.yuketangTotal+'</b><span>雨课堂原题</span></div>'
+    +'<div class="hero-stat"><b>'+DATA.papers.length+'</b><span>综合习题</span></div>'
     +'</div>';
   var html = ''
     +'<section class="hero"><div class="hero-inner"><div>'
@@ -330,10 +331,15 @@ function normFill(s){
 function matchFillBlank(q, idx, val){
   var u = normFill(val);
   if(!u) return false;
-  var expected = (q.answerLabel||"").split(/[,，]/).map(function(x){ return x.trim(); });
   var cands = [];
-  if(expected[idx]) cands.push(expected[idx]);
-  if(q.accept && Array.isArray(q.accept[idx])) cands = cands.concat(q.accept[idx]);
+  if(q.origin==="yuketang" && Array.isArray(q.blanks) && q.blanks[idx] && Array.isArray(q.blanks[idx].answers)){
+    // 雨课堂官方 Blanks[].Answers：同一空的全部可接受答案
+    cands = cands.concat(q.blanks[idx].answers);
+  } else {
+    var expected = (q.answerLabel||"").split(/[,，]/).map(function(x){ return x.trim(); });
+    if(expected[idx]) cands.push(expected[idx]);
+    if(q.accept && Array.isArray(q.accept[idx])) cands = cands.concat(q.accept[idx]);
+  }
   for(var i=0;i<cands.length;i++){
     if(normFill(cands[i]) === u) return true;
   }
@@ -354,6 +360,8 @@ function renderPractice(){
   var qmeta = '<div class="q-meta">'
     +'<span class="badge chapter">'+(q.part==="paper" ? esc(q.chapterName) : ("第 "+q.chapter+" 章 · "+esc(q.chapterName)))+'</span>'
     +'<span class="badge type">'+esc(q.typeLabel)+'</span>'
+    +(q.origin==='yuketang' ? '<span class="badge yt">雨课堂原题</span>' : '<span class="badge extra">站内拓展</span>')
+    +(q.points ? '<span class="badge">'+q.points+' 分</span>' : '')
     +'<span class="badge">第 '+(session.index+1)+' / '+total+' 题</span>'
     +(q.stars?'<span class="stars">'+'★'.repeat(q.stars)+'</span>':'')
     +'</div>';
@@ -369,7 +377,7 @@ function renderPractice(){
         if(isRight) cls += " correct";
         if(sel && !isRight) cls += " wrong";
       }
-      return '<button class="'+cls+'" data-action="option" data-key="'+o.key+'" '+(locked?"disabled":"")+'><span class="letter">'+o.key+'</span><span>'+esc(o.text)+'</span></button>';
+      return '<button class="'+cls+'" data-action="option" data-key="'+o.key+'" '+(locked?"disabled":"")+'><span class="letter">'+o.key+'</span><span class="opt-text">'+(o.html || esc(o.text))+'</span></button>';
     }).join("");
     body = '<div class="options">'+opts+'</div>';
     if(isMulti && !locked) body += '<div style="font-size:12px;color:var(--muted);margin-top:8px">'+(isMock?"多选题：可选中多个选项，交卷后统一判分":"多选题：可选中多个选项，选完点「提交答案」")+'</div>';
